@@ -6,6 +6,7 @@ import hilog from '@ohos.hilog';
 import { preferences } from '@kit.ArkData';
 
 import { LlamaEngine } from '../engine/LlamaEngine';
+import { OmniEngine } from '../engine/OmniEngine';
 import { LocaleManager } from '../manager/LocaleManager';
 import { findModelById } from '../engine/ModelInfo';
 
@@ -34,11 +35,13 @@ export default class EntryAbility extends UIAbility {
       const id = prefs.getSync(KEY_SELECTED_MODEL, DEFAULT_MODEL_ID) as string;
       LlamaEngine.warmCache(id);
       const model = findModelById(id);
-      if (model.isTts) {
+      if (OmniEngine.isOmniModel(model)) {
+        page = 'pages/OmniPage';
+      } else if (model.isTts) {
         page = 'pages/TtsPage';
       }
-      hilog.info(DOMAIN, TAG, 'Selected model: %{public}s, isTts=%{public}s → %{public}s',
-                 id, `${model.isTts}`, page);
+      hilog.info(DOMAIN, TAG, 'Selected model: %{public}s, isTts=%{public}s, isOmni=%{public}s → %{public}s',
+                 id, `${model.isTts}`, `${OmniEngine.isOmniModel(model)}`, page);
     } catch (e) {
       hilog.warn(DOMAIN, TAG, 'Failed to read model preference: %{public}s', `${e}`);
     }

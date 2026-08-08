@@ -29,6 +29,14 @@ extern napi_value InitOmni(napi_env env, napi_callback_info info);
 extern napi_value TtsGenerate(napi_env env, napi_callback_info info);
 extern napi_value TtsFree(napi_env env, napi_callback_info info);
 
+// MiniCPM-o 4.5 omni (minicpmo_napi.cpp)
+extern napi_value McoInit(napi_env env, napi_callback_info info);
+extern napi_value McoPrefill(napi_env env, napi_callback_info info);
+extern napi_value McoStartDecode(napi_env env, napi_callback_info info);
+extern napi_value McoStop(napi_env env, napi_callback_info info);
+extern napi_value McoReset(napi_env env, napi_callback_info info);
+extern napi_value McoFree(napi_env env, napi_callback_info info);
+
 EXTERN_C_START
 static napi_value RegisterModule(napi_env env, napi_value exports) {
     napi_property_descriptor desc[] = {
@@ -51,6 +59,13 @@ static napi_value RegisterModule(napi_env env, napi_value exports) {
         { "initOmni",            nullptr, InitOmni,            nullptr, nullptr, nullptr, napi_default, nullptr },
         { "ttsGenerate",         nullptr, TtsGenerate,         nullptr, nullptr, nullptr, napi_default, nullptr },
         { "ttsFree",             nullptr, TtsFree,             nullptr, nullptr, nullptr, napi_default, nullptr },
+        // MiniCPM-o 4.5 omni
+        { "mcoInit",             nullptr, McoInit,             nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "mcoPrefill",          nullptr, McoPrefill,          nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "mcoStartDecode",      nullptr, McoStartDecode,      nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "mcoStop",             nullptr, McoStop,             nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "mcoReset",            nullptr, McoReset,            nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "mcoFree",             nullptr, McoFree,             nullptr, nullptr, nullptr, napi_default, nullptr },
     };
     napi_define_properties(env, exports, sizeof(desc) / sizeof(desc[0]), desc);
     return exports;

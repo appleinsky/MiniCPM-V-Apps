@@ -32,8 +32,9 @@ import {
   LEGACY_FILE_RENAMES,
   STALE_MMPROJ_NAMES,
   findModelById,
+  checkOmniFiles,
 } from './ModelInfo';
-import { downloadModelsForSelected, ProgressListener } from '../utils/DownloadManager';
+import { downloadModelsForSelected, downloadOmniModelFiles, ProgressListener } from '../utils/DownloadManager';
 
 const TAG = 'LlamaEngine';
 const DOMAIN = 0xC0DE;
@@ -596,8 +597,15 @@ export class LlamaEngine {
   }
 
   static modelsExist(context: common.Context): boolean {
-    if (!fs.accessSync(LlamaEngine.modelPath(context))) return false;
     const m = LlamaEngine.getSelectedModel(context);
+    if (m.isOmni) {
+      // omni 目录式模型：LLM + audio 齐备即视为"已下载"；vision / tts /
+      // token2wav 缺失时由 OmniEngine 降级（useTts=false / 纯文本模式），
+      // 不在此处视为缺失。
+      const st = checkOmniFiles(context.filesDir, m.id);
+      return st.hasLlm && st.hasAudio;
+    }
+    if (!fs.accessSync(LlamaEngine.modelPath(context))) return false;
     if (m.isTts) {
       const acoustic = LlamaEngine.acousticPath(context);
       return !!acoustic && fs.accessSync(acoustic);
@@ -812,6 +820,14 @@ export class LlamaEngine {
   // ------------------------------------------------------------------
 
   static downloadModels(context: common.Context, onProgress: ProgressListener): Promise<void> {
+    const m = LlamaEngine.getSelectedModel(context);
+    if (m.isOmni) {
+      // 目录式 omni 模型：委托给 DownloadManager 的多文件下载（全量：
+      // llm / audio / vision / tts / token2wav）。
+      return downloadOmniModelFiles(
+        context, m, LlamaEngine.modelDirFor(context, m),
+        ['llm', 'audio', 'vision', 'tts', 'token2wav'], onProgress);
+    }
     return downloadModelsForSelected(context, onProgress);
   }
 

@@ -75,7 +75,8 @@ endif()
 add_library(entry SHARED
         napi_init.cpp
         llama_napi.cpp
-        omni_napi.cpp)
+        omni_napi.cpp
+        minicpmo_napi.cpp)
 
 target_compile_definitions(entry PRIVATE
         GGML_SYSTEM_ARCH=${GGML_SYSTEM_ARCH}
@@ -103,6 +104,9 @@ target_link_libraries(entry PRIVATE
         # voxcpm2_fsq, voxcpm2_acoustic, llama, ggml, llama-common) are pulled
         # in automatically. Mirrors Android demo's CMakeLists.txt.
         voxcpm2_runtime
+        # MiniCPM-o 4.5 omni pipeline (LLM + APM + VPM + TTS + token2wav).
+        # Target defined by llama.cpp-omni/tools/omni/CMakeLists.txt.
+        omni
         libace_napi.z.so
         libhilog_ndk.z.so)
 
@@ -119,3 +123,4 @@ set_target_properties(ggml-base     PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_
 set_target_properties(ggml-cpu      PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_LIBRARY_OUTPUT_DIRECTORY})
 set_target_properties(llama-common  PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_LIBRARY_OUTPUT_DIRECTORY})
 set_target_properties(mtmd          PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_LIBRARY_OUTPUT_DIRECTORY})
+set_target_properties(omni          PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_LIBRARY_OUTPUT_DIRECTORY})

@@ -127,6 +127,14 @@ napi_value Init(napi_env env, napi_callback_info info) {
     napi_value argv[1];
     napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
 
+    // Idempotent: both LlamaEngine and OmniEngine call init() at engine
+    // construction; loading ggml backends twice would duplicate registrations.
+    static bool s_initialized = false;
+    if (s_initialized) {
+        return make_undefined(env);
+    }
+    s_initialized = true;
+
     llama_log_set(minicpm_hilog_callback, nullptr);
     // mtmd_helper_log_set removed in upstream master mtmd — the helper
     // inherits llama's log callback through llama_log_set above.

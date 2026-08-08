@@ -29,6 +29,7 @@ import resourceManager from '@ohos.resourceManager';
 
 import {
   ModelInfo,
+  OmniFileSpec,
   findModelById,
   AVAILABLE_MODELS,
   DEFAULT_MODEL,
@@ -132,6 +133,105 @@ export async function downloadModelsForSelected(
   }
   for (const job of jobs) {
     await downloadFileWithSources(context, dir, job, onProgress);
+  }
+  onProgress(str(rm, 'download_all_complete'));
+}
+
+/**
+ * 目录式多文件（omni）模型下载，供 MiniCPM-o 4.5 使用。
+ *
+ * 遍历 model.omniFiles 中 group ∈ groups 的文件，逐个复用与
+ * downloadModelsForSelected 相同的多源竞速逻辑（ModelScope + HuggingFace
+ * 双源 race、`.r{i}.tmp` 临时文件、完成后 rename、md5 != null 时流式校验）。
+ * 已存在且（md5 == null 或 md5 匹配）的文件直接跳过。
+ *
+ * onProgress 报文与现有风格一致，且首个百分比为按 sizeBytes 字节加权的
+ * 总体进度（供 ModelManager 的 Progress 条正则 `(\d+)%` 提取）。
+ */
+export async function downloadOmniModelFiles(
+  context: common.Context,
+  model: ModelInfo,
+  destDir: string,
+  groups: string[],
+  onProgress: ProgressListener,
+): Promise<void> {
+  const rm = context.resourceManager;
+  if (!model.isOmni) {
+    throw new Error(`Model ${model.id} is not an omni (multi-file) model`);
+  }
+  if (!model.hasHfMsSources()) {
+    throw new Error(`Model ${model.id} has no HF/ModelScope download source configured`);
+  }
+  const files = model.omniFiles.filter((f: OmniFileSpec) => groups.indexOf(f.group) >= 0);
+  if (files.length === 0) {
+    return;
+  }
+  if (!fs.accessSync(destDir)) {
+    fs.mkdirSync(destDir, true);
+  }
+
+  const totalBytes = files.reduce((acc: number, f: OmniFileSpec) => acc + f.sizeBytes, 0);
+  let completedBytes = 0;
+
+  const msBase = `https://www.modelscope.cn/models/${model.msRepo}/resolve/${model.msBranch}`;
+  const hfBase = `https://huggingface.co/${model.hfRepo}/resolve/${model.hfBranch}`;
+  // Dev-only LAN mirror: when set, the mirror is raced first so on-device
+  // downloads pull from the developer PC at LAN speed instead of the CDN.
+  // Serve the model dir on the PC with `python -m http.server 8788` and set
+  // e.g. 'http://192.168.3.78:8788'.  Leave EMPTY for production builds.
+  const lanBase = '';
+  onProgress(str(rm, 'download_race_start').replace('%s', 'ModelScope+HuggingFace'));
+
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    const targetPath = `${destDir}/${f.localRelPath}`;
+
+    // 快路径：文件已存在且无需校验（md5 == null）→ 直接跳过。
+    // md5 != null 的场景交给 downloadFileWithSources 自带的快路径处理
+    // （校验不一致时删除重下），语义与既有单文件模型一致。
+    if (fs.accessSync(targetPath) && !f.md5) {
+      onProgress(str(rm, 'download_file_ready').replace('%s', f.localRelPath));
+      completedBytes += f.sizeBytes;
+      continue;
+    }
+
+    // 递归创建父目录（audio/、vision/、tts/、token2wav-gguf/）。
+    const slash = f.localRelPath.lastIndexOf('/');
+    if (slash > 0) {
+      const parentDir = `${destDir}/${f.localRelPath.substring(0, slash)}`;
+      if (!fs.accessSync(parentDir)) {
+        fs.mkdirSync(parentDir, true);
+      }
+    }
+
+    const sources: RaceSource[] = [];
+    if (lanBase) {
+      sources.push({ label: 'LAN', url: `${lanBase}/${f.remotePath}` });
+    }
+    sources.push({ label: 'ModelScope',  url: `${msBase}/${f.remotePath}` });
+    sources.push({ label: 'HuggingFace', url: `${hfBase}/${f.remotePath}` });
+    const job: MultiSourceJob = {
+      name: f.localRelPath,
+      sources: sources,
+      md5: f.md5,
+    };
+
+    const fileIndex = i;
+    const fileBytes = f.sizeBytes;
+    const doneBefore = completedBytes;
+    await downloadFileWithSources(context, destDir, job, (msg: string) => {
+      // 子下载器报文形如 "<name>: <pct>% (...)"；提取文件级百分比后换算
+      // 为字节加权的总体百分比放在报文最前，供 Progress 条正则提取。
+      const pctMatch = msg.match(/(\d+)%/);
+      if (pctMatch && totalBytes > 0) {
+        const filePct = parseInt(pctMatch[1], 10);
+        const overall = Math.floor((doneBefore + fileBytes * filePct / 100) * 100 / totalBytes);
+        onProgress(`[${fileIndex + 1}/${files.length}] ${f.localRelPath}: ${overall}% (${msg})`);
+      } else {
+        onProgress(`[${fileIndex + 1}/${files.length}] ${msg}`);
+      }
+    });
+    completedBytes += fileBytes;
   }
   onProgress(str(rm, 'download_all_complete'));
 }
@@ -482,6 +582,18 @@ function bytesToHex(bytes: Uint8Array): string {
 export async function deleteSelectedModelFiles(context: common.Context): Promise<boolean> {
   const model = await getSelectedModelAsync(context);
   const dir = `${context.filesDir}/models/${model.id}`;
+  // omni 是目录式多文件模型：直接整体删除模型目录（fs.rmdirSync 递归删除）。
+  if (model.isOmni) {
+    if (fs.accessSync(dir)) {
+      try {
+        fs.rmdirSync(dir);
+        return true;
+      } catch (e) {
+        hilog.warn(DOMAIN, TAG, 'rmdir %{public}s failed: %{public}s', dir, `${e}`);
+      }
+    }
+    return false;
+  }
   let deleted = false;
   const filesToDelete: string[] = [model.ggufFileName];
   if (model.mmprojFileName) {

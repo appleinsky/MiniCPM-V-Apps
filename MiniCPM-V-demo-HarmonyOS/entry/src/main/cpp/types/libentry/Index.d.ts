@@ -68,3 +68,32 @@ export const initOmni: (baseLmPath: string, acousticPath: string) => Promise<str
 export const ttsGenerate: (text: string, cfgValue: number, timesteps: number,
                            refWavPath: string, outputPath: string) => Promise<string>;
 export const ttsFree: () => void;
+
+// MiniCPM-o 4.5 omni (minicpmo_napi.cpp)
+//   mcoInit    — loads LLM + APM (+ VPM when mediaType=2, + TTS/Token2Wav when
+//                useTts=true) and runs the index=0 system-prompt init.
+//                mediaType: 1 = audio only, 2 = audio + vision.
+//                Resolves to 0 on success, rejects with error message.
+//   mcoPrefill — one user turn: wavPath/imgPath/text (empty string = absent).
+//                Resolves to 0 on success.
+//   mcoStartDecode — starts stream_decode. Returns 0 on a successfully
+//                *started* stream; non-zero otherwise. onText fires per text
+//                fragment; onAudio fires per 24kHz PCM16 chunk (an empty
+//                ArrayBuffer marks the final chunk) — pass null when TTS is
+//                off; onDone(cancelled) fires exactly once.
+//   mcoStop    — best-effort interrupt of the current decode/TTS playback.
+//   mcoReset   — wipes KV + session state and re-inits the system prompt
+//                (new chat without reloading models). Resolves to 0.
+//   mcoFree    — tears down the omni context.
+export const mcoInit: (llmPath: string, visionPath: string, audioPath: string,
+                       ttsPath: string, refAudioPath: string, outputDir: string,
+                       useTts: boolean, mediaType: number) => Promise<number>;
+export const mcoPrefill: (wavPath: string, imgPath: string, text: string) => Promise<number>;
+export const mcoStartDecode: (
+  onText: (text: string) => void,
+  onAudio: ((pcm: ArrayBuffer) => void) | null,
+  onDone: (cancelled: boolean) => void
+) => number;
+export const mcoStop: () => void;
+export const mcoReset: () => Promise<number>;
+export const mcoFree: () => void;

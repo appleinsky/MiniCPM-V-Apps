@@ -26,6 +26,15 @@ export class AudioPlayer {
   private renderer: audio.AudioRenderer | null = null;
   private playing: boolean = false;
 
+  // --- streaming playback state (startStream / writeStream / stopStream) ---
+  // Kept separate from the file-playback fields above so the two modes
+  // never share an AudioRenderer.
+  private streamRenderer: audio.AudioRenderer | null = null;
+  private streaming: boolean = false;
+  // Serialises renderer.write() calls: AudioRenderer requires writes to
+  // complete in order, and the omni audio callback fires per PCM chunk.
+  private streamChain: Promise<void> = Promise.resolve();
+
   /**
    * Read the WAV header at [path] and return { sampleRate, dataOffset, dataSize }.
    */
@@ -190,5 +199,130 @@ export class AudioPlayer {
   /** True while audio is actively playing. */
   isPlaying(): boolean {
     return this.playing;
+  }
+
+  // ------------------------------------------------------------------
+  // Streaming playback (PCM push mode, for MiniCPM-o 4.5 omni TTS output)
+  //
+  // First client implementation of MiniCPM-o 4.5 omni inference; no
+  // Android/iOS counterpart yet. The native decode callback hands us
+  // 24 kHz mono PCM16 chunks as they are synthesised; we feed them
+  // straight into an AudioRenderer in stream mode, using the same 4KB
+  // chunking as play().
+  // ------------------------------------------------------------------
+
+  /**
+   * Create and start an AudioRenderer for streaming PCM16 mono at
+   * [sampleRate] (MiniCPM-o Token2Wav outputs 24 kHz).
+   */
+  async startStream(sampleRate: number = 24000): Promise<void> {
+    if (this.streaming) {
+      await this.stopStream();
+    }
+
+    const streamInfo: audio.AudioStreamInfo = {
+      samplingRate: sampleRate,
+      channels: audio.AudioChannel.CHANNEL_1,
+      sampleFormat: audio.AudioSampleFormat.SAMPLE_FORMAT_S16LE,
+      encodingType: audio.AudioEncodingType.ENCODING_TYPE_RAW,
+    };
+
+    const rendererInfo: audio.AudioRendererInfo = {
+      usage: audio.StreamUsage.STREAM_USAGE_MEDIA,
+      rendererFlags: 0,
+    };
+
+    const rendererOptions: audio.AudioRendererOptions = {
+      streamInfo: streamInfo,
+      rendererInfo: rendererInfo,
+    };
+
+    try {
+      this.streamRenderer = await audio.createAudioRenderer(rendererOptions);
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, 'stream createAudioRenderer failed: %{public}s', `${e}`);
+      throw new Error(`createAudioRenderer failed: ${e}`);
+    }
+
+    try {
+      await this.streamRenderer.start();
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, 'stream renderer.start failed: %{public}s', `${e}`);
+      try {
+        this.streamRenderer.release();
+      } catch (_) { /* ignore */ }
+      this.streamRenderer = null;
+      throw new Error(`renderer.start failed: ${e}`);
+    }
+    this.streamChain = Promise.resolve();
+    this.streaming = true;
+    hilog.info(DOMAIN, TAG, 'Stream playback started (%{public}d Hz)', sampleRate);
+  }
+
+  /**
+   * Queue a PCM16 chunk for playback. Fire-and-forget: writes are
+   * appended to an internal serial chain so ordering is preserved even
+   * though callers (native audio callbacks) don't await. Chunks larger
+   * than 4KB are split, matching the write granularity of play().
+   */
+  writeStream(pcm: ArrayBuffer): void {
+    if (!this.streaming || !this.streamRenderer || pcm.byteLength === 0) {
+      return;
+    }
+    this.streamChain = this.streamChain.then(async () => {
+      // Local capture: strict-mode narrowing of a mutable member does not
+      // survive `await`, and stopStream() may have nulled the field.
+      const r = this.streamRenderer;
+      if (!r) {
+        return;
+      }
+      let offset = 0;
+      while (offset < pcm.byteLength) {
+        const n = Math.min(STREAM_CHUNK_BYTES, pcm.byteLength - offset);
+        try {
+          await r.write(pcm.slice(offset, offset + n));
+        } catch (e) {
+          hilog.error(DOMAIN, TAG, 'stream write failed: %{public}s', `${e}`);
+          break;
+        }
+        offset += n;
+      }
+    });
+  }
+
+  /**
+   * Drain pending audio, then stop and release the stream renderer.
+   * Safe to call when no stream is active.
+   */
+  async stopStream(): Promise<void> {
+    this.streaming = false;
+    // Wait for queued writes to land so the tail of the reply is audible.
+    await this.streamChain;
+    const r = this.streamRenderer;
+    if (r) {
+      try {
+        await r.drain();
+      } catch (e) {
+        hilog.warn(DOMAIN, TAG, 'stream renderer.drain failed: %{public}s', `${e}`);
+      }
+      try {
+        await r.stop();
+      } catch (e) {
+        hilog.warn(DOMAIN, TAG, 'stream renderer.stop failed: %{public}s', `${e}`);
+      }
+      try {
+        r.release();
+      } catch (e) {
+        hilog.warn(DOMAIN, TAG, 'stream renderer.release failed: %{public}s', `${e}`);
+      }
+      this.streamRenderer = null;
+    }
+    this.streamChain = Promise.resolve();
+    hilog.info(DOMAIN, TAG, 'Stream playback stopped');
+  }
+
+  /** True while a streaming renderer is active. */
+  isStreaming(): boolean {
+    return this.streaming;
   }
 }

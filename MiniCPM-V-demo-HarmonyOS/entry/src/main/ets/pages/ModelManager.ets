@@ -10,6 +10,7 @@ import resourceManager from '@ohos.resourceManager';
 import { LlamaEngine } from '../engine/LlamaEngine';
 import { LlamaState, LlamaStateName } from '../engine/LlamaState';
 import { TtsEngine, TtsState } from '../engine/TtsEngine';
+import { OmniEngine } from '../engine/OmniEngine';
 import {
   ModelInfo,
   AVAILABLE_MODELS,
@@ -156,6 +157,13 @@ struct ModelManager {
     const ctx = getContext(this);
     const selectedModel = LlamaEngine.getSelectedModel(ctx);
 
+    // 全模态（omni）模型：不在本页加载，跳转到 OmniPage 由 OmniEngine 接管。
+    if (selectedModel.isOmni) {
+      this.loadingLock = false;
+      router.replaceUrl({ url: 'pages/OmniPage' });
+      return;
+    }
+
     // TTS models (VoxCPM2): load both GGUF files via TtsEngine.
     if (selectedModel.isTts) {
       this.loadTtsModel();
@@ -177,6 +185,15 @@ struct ModelManager {
 
     setTimeout(async () => {
       try {
+        // Mutual exclusion with the omni engine (reverse direction of
+        // OmniEngine.loadModel's LlamaEngine unload): a MiniCPM-o context
+        // (~9 GB) and a V-series model cannot be resident at the same time.
+        const omni = OmniEngine.getInstance(ctx);
+        if (omni.getState().name === 'ModelReady' || omni.getState().name === 'Generating'
+            || omni.getState().name === 'Prefilling') {
+          omni.interrupt();
+          await omni.unload();
+        }
         // loadModel auto-unloads if a model is already loaded,
         // so we don't need to call unloadModel() explicitly.
         const mm = (mmprojPath && fs.accessSync(mmprojPath)) ? mmprojPath : null;
@@ -215,6 +232,13 @@ struct ModelManager {
 
     (async () => {
       try {
+        // Mutual exclusion with the omni engine, same as the LlamaEngine path.
+        const omni = OmniEngine.getInstance(ctx);
+        if (omni.getState().name === 'ModelReady' || omni.getState().name === 'Generating'
+            || omni.getState().name === 'Prefilling') {
+          omni.interrupt();
+          await omni.unload();
+        }
         await this.ttsEngine!.loadModel(baseLmPath, acousticPath);
         this.loading = false;
         this.loadingLock = false;
@@ -232,9 +256,11 @@ struct ModelManager {
 
   private onClickDelete(): void {
     const m = findModelById(this.selectedId);
-    const filesLine = m.mmprojFileName
-      ? `\n• ${m.ggufFileName}\n• ${m.mmprojFileName}`
-      : `\n• ${m.ggufFileName}`;
+    const filesLine = m.isOmni
+      ? `\n• models/${m.id}/（共 ${m.omniFiles.length} 个文件）`
+      : m.mmprojFileName
+        ? `\n• ${m.ggufFileName}\n• ${m.mmprojFileName}`
+        : `\n• ${m.ggufFileName}`;
     AlertDialog.show({
       title: this.str('delete_dialog_title'),
       message: `${this.str('delete_dialog_message_prefix').replace('%s', m.displayName)}\n${filesLine}\n\n${this.str('delete_dialog_message_suffix')}`,
@@ -396,7 +422,9 @@ struct ModelManager {
                 .fontSize(13)
                 .fontColor($r('app.color.on_surface_variant'))
                 .margin({ top: 4 });
-              Text(m.mmprojFileName ? `${m.ggufFileName} + ${m.mmprojFileName}` : m.ggufFileName)
+              Text(m.isOmni
+                ? `${m.ggufFileName} 等 ${m.omniFiles.length} 个文件`
+                : (m.mmprojFileName ? `${m.ggufFileName} + ${m.mmprojFileName}` : m.ggufFileName))
                 .fontSize(11)
                 .fontColor($r('app.color.on_surface_variant'))
                 .margin({ top: 6 });
