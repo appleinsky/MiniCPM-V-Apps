@@ -69,3 +69,18 @@ export const initOmni: (baseLmPath: string, acousticPath: string) => Promise<str
 export const ttsGenerate: (text: string, cfgValue: number, timesteps: number,
                            refWavPath: string, outputPath: string) => Promise<string>;
 export const ttsFree: () => void;
+
+// MiniCPM-V-4.7-1B Kirin 9050 NPU (mcpm47_npu_napi.cpp)
+export const mcpm47Load: (modelDir: string) => Promise<number>;
+export const mcpm47PrefillImage: (data: ArrayBuffer) => Promise<number>;
+export const mcpm47StreamUserPrompt: (
+  prompt: string,
+  predictLength: number,
+  onToken: (token: string) => void,
+  onDone: (cancelled: boolean) => void
+) => number;
+export const mcpm47SetEnableThinking: (enable: boolean) => void;
+export const mcpm47FullReset: () => void;
+export const mcpm47CancelGeneration: () => void;
+export const mcpm47Unload: () => void;
+export const mcpm47GetLastStats: () => string;

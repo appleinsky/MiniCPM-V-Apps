@@ -30,6 +30,16 @@ extern napi_value InitOmni(napi_env env, napi_callback_info info);
 extern napi_value TtsGenerate(napi_env env, napi_callback_info info);
 extern napi_value TtsFree(napi_env env, napi_callback_info info);
 
+// MiniCPM-V-4.7-1B Kirin 9050 NPU (mcpm47_npu_napi.cpp)
+extern napi_value Mcpm47Load(napi_env env, napi_callback_info info);
+extern napi_value Mcpm47PrefillImage(napi_env env, napi_callback_info info);
+extern napi_value Mcpm47StreamUserPrompt(napi_env env, napi_callback_info info);
+extern napi_value Mcpm47SetEnableThinking(napi_env env, napi_callback_info info);
+extern napi_value Mcpm47FullReset(napi_env env, napi_callback_info info);
+extern napi_value Mcpm47CancelGeneration(napi_env env, napi_callback_info info);
+extern napi_value Mcpm47Unload(napi_env env, napi_callback_info info);
+extern napi_value Mcpm47GetLastStats(napi_env env, napi_callback_info info);
+
 EXTERN_C_START
 static napi_value RegisterModule(napi_env env, napi_value exports) {
     napi_property_descriptor desc[] = {
@@ -53,6 +63,15 @@ static napi_value RegisterModule(napi_env env, napi_value exports) {
         { "initOmni",            nullptr, InitOmni,            nullptr, nullptr, nullptr, napi_default, nullptr },
         { "ttsGenerate",         nullptr, TtsGenerate,         nullptr, nullptr, nullptr, napi_default, nullptr },
         { "ttsFree",             nullptr, TtsFree,             nullptr, nullptr, nullptr, napi_default, nullptr },
+        // MiniCPM-V-4.7-1B Kirin 9050 NPU
+        { "mcpm47Load",              nullptr, Mcpm47Load,              nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "mcpm47PrefillImage",      nullptr, Mcpm47PrefillImage,      nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "mcpm47StreamUserPrompt",  nullptr, Mcpm47StreamUserPrompt,  nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "mcpm47SetEnableThinking", nullptr, Mcpm47SetEnableThinking, nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "mcpm47FullReset",         nullptr, Mcpm47FullReset,         nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "mcpm47CancelGeneration",  nullptr, Mcpm47CancelGeneration,  nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "mcpm47Unload",            nullptr, Mcpm47Unload,            nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "mcpm47GetLastStats",      nullptr, Mcpm47GetLastStats,      nullptr, nullptr, nullptr, napi_default, nullptr },
     };
     napi_define_properties(env, exports, sizeof(desc) / sizeof(desc[0]), desc);
     return exports;

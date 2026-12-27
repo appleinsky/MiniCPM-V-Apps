@@ -60,9 +60,10 @@ export class ModelInfo {
   readonly layout: LayoutModelFile | null;
   readonly moeSlotBank: number;
   readonly noExtraBufts: boolean;
+  readonly isKirinNpu: boolean;
 
   get isTextOnly(): boolean {
-    return !this.mmprojFileName && !this.acousticFileName;
+    return !this.isKirinNpu && !this.mmprojFileName && !this.acousticFileName;
   }
 
   /** True for models that run the OCR pipeline instead of plain chat. */
@@ -70,9 +71,9 @@ export class ModelInfo {
     return this.layout !== null;
   }
 
-  /** MiniCPM5 (text) and MiniCPM-V-4.6 expose a thinking toggle. */
+  /** MiniCPM5 (text), MiniCPM-V-4.6, and MiniCPM-V-4.7 NPU expose a thinking toggle. */
   get supportsThinking(): boolean {
-    return this.isTextOnly || this.id === 'minicpm-v-4_6-instruct';
+    return this.isTextOnly || this.id === 'minicpm-v-4_6-instruct' || this.isKirinNpu;
   }
 
   /** True for TTS (text-to-speech) models with an acoustic component. */
@@ -102,7 +103,8 @@ export class ModelInfo {
     acousticMd5: string | null = null,
     layout: LayoutModelFile | null = null,
     moeSlotBank: number = 0,
-    noExtraBufts: boolean = false
+    noExtraBufts: boolean = false,
+    isKirinNpu: boolean = false
   ) {
     this.id = id;
     this.displayName = displayName;
@@ -126,6 +128,7 @@ export class ModelInfo {
     this.layout = layout;
     this.moeSlotBank = moeSlotBank;
     this.noExtraBufts = noExtraBufts;
+    this.isKirinNpu = isKirinNpu;
   }
 
   /** Path segment to request on HF/MS for the gguf, falling back to local name. */
@@ -154,7 +157,49 @@ export class ModelInfo {
   }
 }
 
+export const MCPM47_OMC_FILES: string[] = [
+  'mcpm47_v3_pref_block4x.omc',
+  'mcpm47_v3_block4x.omc',
+  'mcpm47_v3_dspark_5x.omc',
+  'mcpm47_v3_gdn_replay18.omc',
+  'mcpm47_v3_lm_head.omc',
+  'qwen4_vision_s8s8_9050_m256.omc',
+];
+
+export const MCPM47_WEIGHT_FILES: string[] = [
+  'mcpm47_v37_layers.bin',
+  'mcpm47_v3_lm_w4.bin',
+  'mcpm47_embed_fp16.bin',
+  'mcpm47_vision_s8.bin',
+  'mcpm47_tok.bin',
+];
+
 export const AVAILABLE_MODELS: ModelInfo[] = [
+  new ModelInfo(
+    'minicpm-v-4_7-1b-npu',
+    'MiniCPM-V-4.7-1B (Kirin 9050 NPU)',
+    'model_desc_v47_npu',
+    'mcpm47_v37_layers.bin',
+    'mcpm47_vision_s8.bin',
+    '',
+    null,
+    null,
+    'main',
+    'master',
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    false,
+    true
+  ),
   new ModelInfo(
     'minicpm-v-4',
     'MiniCPM-V-4 (Q4_K_M)',

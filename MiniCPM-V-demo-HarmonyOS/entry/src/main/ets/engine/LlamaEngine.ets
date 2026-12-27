@@ -31,6 +31,8 @@ import {
   DEFAULT_MODEL,
   LEGACY_FILE_RENAMES,
   STALE_MMPROJ_NAMES,
+  MCPM47_OMC_FILES,
+  MCPM47_WEIGHT_FILES,
   findModelById,
 } from './ModelInfo';
 import { downloadModelsForSelected, ProgressListener } from '../utils/DownloadManager';
@@ -118,6 +120,7 @@ export class LlamaEngine {
   private chain: Promise<void> = Promise.resolve();
 
   private mmprojLoaded: boolean = false;
+  private kirinNpuActive: boolean = false;
   private readyForSystemPrompt: boolean = false;
 
   private constructor(context: common.Context) {
@@ -140,6 +143,67 @@ export class LlamaEngine {
   getState(): LlamaState { return this.state; }
 
   isVisionSupported(): boolean { return this.mmprojLoaded; }
+
+  isKirinNpuActive(): boolean { return this.kirinNpuActive; }
+
+  getNpuStats(details: boolean = false): string {
+    if (!this.kirinNpuActive) return '';
+    try {
+      const stats = nativeEngine.mcpm47GetLastStats();
+      return details ? stats : stats.split(' | ')[0];
+    } catch (_e) {
+      return '';
+    }
+  }
+
+  private async ensureMcpm47OmcsExtracted(modelDir: string): Promise<void> {
+    if (!fs.accessSync(modelDir)) {
+      fs.mkdirSync(modelDir, true);
+    }
+    const rm = this.context.resourceManager;
+    for (const name of MCPM47_OMC_FILES) {
+      const rawBytes = await rm.getRawFileContent(`mcpm47_omc/${name}`);
+      const dstPath = `${modelDir}/${name}`;
+      let needWrite = true;
+      try {
+        if (fs.accessSync(dstPath)) {
+          const st = fs.statSync(dstPath);
+          if (st.size === rawBytes.byteLength) {
+            // Equal size does not imply identical compiled kernels.
+            const old = fs.openSync(dstPath, fs.OpenMode.READ_ONLY);
+            try {
+              const bytes = new Uint8Array(rawBytes.byteLength);
+              if (fs.readSync(old.fd, bytes.buffer) === bytes.byteLength) {
+                needWrite = false;
+                for (let i = 0; i < bytes.length; i++) {
+                  if (bytes[i] !== rawBytes[i]) {
+                    needWrite = true;
+                    break;
+                  }
+                }
+              }
+            } finally {
+              fs.closeSync(old);
+            }
+          }
+        }
+      } catch (_e) {
+        needWrite = true;
+      }
+      if (needWrite) {
+        const file = fs.openSync(dstPath, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+        try {
+          const ab: ArrayBuffer = rawBytes.buffer.slice(
+            rawBytes.byteOffset, rawBytes.byteOffset + rawBytes.byteLength
+          );
+          fs.writeSync(file.fd, ab);
+        } finally {
+          fs.closeSync(file);
+        }
+        hilog.info(DOMAIN, TAG, 'Extracted Kirin 9050 OMC: %{public}s (%{public}d B)', name, rawBytes.byteLength);
+      }
+    }
+  }
 
   addListener(l: StateListener): void {
     this.listeners.push(l);
@@ -228,13 +292,53 @@ export class LlamaEngine {
         this.readyForSystemPrompt = false;
         this.mmprojLoaded = false;
         this.setState(LlamaState.UnloadingModel);
-        nativeEngine.unload();
+        if (this.kirinNpuActive) {
+          nativeEngine.mcpm47Unload();
+          this.kirinNpuActive = false;
+        } else {
+          nativeEngine.unload();
+        }
         this.setState(LlamaState.Initialized);
         hilog.info(DOMAIN, TAG, 'Auto-unload complete');
       }
       if (this.state.name !== 'Initialized') {
         throw new Error(`Cannot load model in state ${this.state.name}`);
       }
+
+      const selectedModel = LlamaEngine.getSelectedModel(this.context);
+      if (selectedModel.isKirinNpu || modelPath.endsWith('mcpm47_v37_layers.bin')) {
+        const lastSlash = modelPath.lastIndexOf('/');
+        const modelDir = lastSlash > 0 ? modelPath.substring(0, lastSlash) : LlamaEngine.modelDirFor(this.context, selectedModel);
+        hilog.info(DOMAIN, TAG, 'Loading MiniCPM-V-4.7-1B Kirin 9050 NPU engine from %{public}s', modelDir);
+        this.readyForSystemPrompt = false;
+        this.setState(LlamaState.LoadingModel);
+        try {
+          await this.ensureMcpm47OmcsExtracted(modelDir);
+          for (const f of MCPM47_WEIGHT_FILES) {
+            LlamaEngine.requireRegularFile(`${modelDir}/${f}`, f);
+          }
+          const nrc = await nativeEngine.mcpm47Load(modelDir);
+          if (nrc !== 0) {
+            throw new Error(`mcpm47Load failed (code: ${nrc})`);
+          }
+          this.kirinNpuActive = true;
+          this.mmprojLoaded = true;
+          this.readyForSystemPrompt = false;
+          const thinking = await LlamaEngine.getEnableThinking(this.context);
+          nativeEngine.mcpm47SetEnableThinking(thinking);
+          hilog.info(DOMAIN, TAG, 'MiniCPM-V-4.7-1B Kirin 9050 NPU engine ready! stats=%{public}s',
+                     nativeEngine.mcpm47GetLastStats());
+          this.setState(LlamaState.ModelReady);
+          return;
+        } catch (e) {
+          this.kirinNpuActive = false;
+          this.mmprojLoaded = false;
+          const msg = (e instanceof Error) ? e.message : `mcpm47Load failed (code: ${e})`;
+          this.setState(LlamaState.error(msg));
+          throw new Error(msg);
+        }
+      }
+
       hilog.info(DOMAIN, TAG, 'Checking access to model file... \n%{public}s', modelPath);
       LlamaEngine.requireRegularFile(modelPath, 'model');
 
@@ -351,7 +455,9 @@ export class LlamaEngine {
       // the underlying decode has actually finished, preserving the
       // synchronous-looking semantics callers rely on.
       try {
-        const rc = await nativeEngine.prefillImage(imageData);
+        const rc = this.kirinNpuActive
+          ? await nativeEngine.mcpm47PrefillImage(imageData)
+          : await nativeEngine.prefillImage(imageData);
         // rc=0 is success (Promise resolves with 0); any non-zero would
         // come through .catch below, so this branch is just defensive.
         if (rc !== 0) {
@@ -380,7 +486,7 @@ export class LlamaEngine {
    * LlamaEngine.isVideoUnderstandingSupported.
    */
   isVideoUnderstandingSupported(): boolean {
-    if (!this.mmprojLoaded) return false;
+    if (!this.mmprojLoaded || this.kirinNpuActive) return false;
     try {
       const v = nativeEngine.getMinicpmvVersion();
       return v === 46 || v === 460 || v === 461;
@@ -469,8 +575,12 @@ export class LlamaEngine {
       if (this.state.name !== 'ModelReady') {
         return Promise.reject(new Error(`Cannot clear context in state ${this.state.name}`));
       }
-      nativeEngine.fullReset();
-      this.readyForSystemPrompt = true;
+      if (this.kirinNpuActive) {
+        nativeEngine.mcpm47FullReset();
+      } else {
+        nativeEngine.fullReset();
+      }
+      this.readyForSystemPrompt = !this.kirinNpuActive;
       hilog.info(DOMAIN, TAG, 'Context fully reset - ready for new conversation');
       return Promise.resolve();
     });
@@ -487,7 +597,7 @@ export class LlamaEngine {
       throw new Error('User prompt must not be empty!');
     }
 
-    const stream = new StreamImpl();
+    const stream = new StreamImpl(this.kirinNpuActive);
 
     const onToken = (t: string): void => stream.appendToken(t);
     const onDone = (wasCancelled: boolean): void => {
@@ -509,7 +619,9 @@ export class LlamaEngine {
       hilog.info(DOMAIN, TAG, 'Sending user prompt...');
       this.readyForSystemPrompt = false;
       this.setState(LlamaState.ProcessingUserPrompt);
-      const rc = nativeEngine.streamUserPrompt(message, predictLength, onToken, onDone);
+      const rc = this.kirinNpuActive
+        ? nativeEngine.mcpm47StreamUserPrompt(message, predictLength, onToken, onDone)
+        : nativeEngine.streamUserPrompt(message, predictLength, onToken, onDone);
       if (rc !== 0) {
         const err = new Error(`streamUserPrompt failed to start: ${rc}`);
         this.setState(LlamaState.error(err.message));
@@ -528,7 +640,11 @@ export class LlamaEngine {
   }
 
   cancelGeneration(): void {
-    nativeEngine.cancelGeneration();
+    if (this.kirinNpuActive) {
+      nativeEngine.mcpm47CancelGeneration();
+    } else {
+      nativeEngine.cancelGeneration();
+    }
   }
 
   unloadModel(): Promise<void> {
@@ -538,7 +654,12 @@ export class LlamaEngine {
         this.readyForSystemPrompt = false;
         this.mmprojLoaded = false;
         this.setState(LlamaState.UnloadingModel);
-        nativeEngine.unload();
+        if (this.kirinNpuActive) {
+          nativeEngine.mcpm47Unload();
+          this.kirinNpuActive = false;
+        } else {
+          nativeEngine.unload();
+        }
         this.setState(LlamaState.Initialized);
         hilog.info(DOMAIN, TAG, 'Model unloaded');
       }
@@ -548,6 +669,7 @@ export class LlamaEngine {
 
   resetToInitialized(): void {
     this.mmprojLoaded = false;
+    this.kirinNpuActive = false;
     this.readyForSystemPrompt = false;
     this.setState(LlamaState.Initialized);
   }
@@ -560,9 +682,12 @@ export class LlamaEngine {
         case 'Uninitialized':
           break;
         case 'Initialized':
+          nativeEngine.mcpm47Unload();
           nativeEngine.shutdown();
           break;
         default:
+          nativeEngine.mcpm47Unload();
+          this.kirinNpuActive = false;
           nativeEngine.unload();
           nativeEngine.shutdown();
           break;
@@ -606,8 +731,15 @@ export class LlamaEngine {
   }
 
   static modelsExist(context: common.Context): boolean {
-    if (!fs.accessSync(LlamaEngine.modelPath(context))) return false;
     const m = LlamaEngine.getSelectedModel(context);
+    if (m.isKirinNpu) {
+      const dir = LlamaEngine.modelDirFor(context, m);
+      for (const f of MCPM47_WEIGHT_FILES) {
+        if (!fs.accessSync(`${dir}/${f}`)) return false;
+      }
+      return true;
+    }
+    if (!fs.accessSync(LlamaEngine.modelPath(context))) return false;
     if (m.isTts) {
       const acoustic = LlamaEngine.acousticPath(context);
       return !!acoustic && fs.accessSync(acoustic);
@@ -757,7 +889,11 @@ export class LlamaEngine {
 
   setEnableThinking(enable: boolean): void {
     LlamaEngine.cachedEnableThinking = enable;
-    nativeEngine.setEnableThinking(enable);
+    if (this.kirinNpuActive) {
+      nativeEngine.mcpm47SetEnableThinking(enable);
+    } else {
+      nativeEngine.setEnableThinking(enable);
+    }
     LlamaEngine.setEnableThinkingPref(this.context, enable).catch((e: Error) => {
       hilog.warn(DOMAIN, TAG, 'persist enable_thinking failed: %{public}s', `${e}`);
     });
@@ -889,11 +1025,16 @@ export class LlamaEngine {
 type TokenWaiter = (v: TokenChunk) => void;
 
 class StreamImpl implements TokenStream {
+  private readonly isKirinNpu: boolean;
   private queue: string[] = [];
   private waiters: TokenWaiter[] = [];
   private finished: boolean = false;
   private cancelled: boolean = false;
   private error: Error | null = null;
+
+  constructor(isKirinNpu: boolean = false) {
+    this.isKirinNpu = isKirinNpu;
+  }
 
   appendToken(t: string): void {
     if (t.length > 0) {
@@ -916,7 +1057,11 @@ class StreamImpl implements TokenStream {
 
   cancel(): void {
     if (!this.finished) {
-      nativeEngine.cancelGeneration();
+      if (this.isKirinNpu) {
+        nativeEngine.mcpm47CancelGeneration();
+      } else {
+        nativeEngine.cancelGeneration();
+      }
     }
   }
 

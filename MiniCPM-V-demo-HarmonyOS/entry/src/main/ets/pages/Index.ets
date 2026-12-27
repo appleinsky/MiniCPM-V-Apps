@@ -66,6 +66,8 @@ struct Index {
   @State stateName: LlamaStateName = 'Uninitialized';
   @State isModelReady: boolean = false;
   @State isVisionSupported: boolean = false;
+  @State isKirinNpu: boolean = false;
+  @State npuStats: string = '';
   @State isTextOnly: boolean = false;
   @State supportsThinking: boolean = false;
   @State enableThinking: boolean = false;
@@ -158,6 +160,8 @@ struct Index {
         this.isModelReady = true;
         const wasVision = this.isVisionSupported;
         this.isVisionSupported = !!this.engine && this.engine.isVisionSupported();
+        this.isKirinNpu = !!this.engine && this.engine.isKirinNpuActive();
+        this.npuStats = this.engine ? this.engine.getNpuStats() : '';
         const selected = LlamaEngine.getSelectedModel(getContext(this));
         this.isTextOnly = selected.isTextOnly;
         this.supportsThinking = selected.supportsThinking;
@@ -199,6 +203,22 @@ struct Index {
     // need to manually open the Model Manager page just to fetch a model.
     let modelPath = LlamaEngine.modelPath(ctx);
     let mmprojPath = LlamaEngine.mmprojPath(ctx);
+    if (selectedModel.isKirinNpu) {
+      if (!LlamaEngine.modelsExist(ctx)) {
+        hilog.warn(DOMAIN, TAG, 'Kirin 9050 NPU weights missing in models/%{public}s', selectedModel.id);
+        promptAction.showToast({ message: this.str('toast_model_not_found'), duration: 4000 });
+        return;
+      }
+      try {
+        await this.engine.loadModel(modelPath, mmprojPath, 0, false);
+      } catch (e) {
+        hilog.error(DOMAIN, TAG, 'loadDefaultModel (Kirin NPU) failed: %{public}s', `${e}`);
+        this.engine.resetToInitialized();
+        this.hasAutoLoaded = false;
+        promptAction.showToast({ message: this.str('toast_model_load_failed').replace('%s', `${e}`), duration: 4000 });
+      }
+      return;
+    }
     const needsDownload = !fs.accessSync(modelPath) ||
         (!selectedModel.isTextOnly && !!mmprojPath && !fs.accessSync(mmprojPath));
     if (needsDownload) {
@@ -564,21 +584,57 @@ struct Index {
   @Builder AppBar() {
     Row() {
       Column() {
-        Text(this.isVisionSupported ? 'MiniCPM-V' : 'MiniCPM')
+        Text(this.isKirinNpu ? 'MiniCPM-V 4.7 NPU' : (this.isVisionSupported ? 'MiniCPM-V' : 'MiniCPM'))
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.on_surface'));
-        Text(this.statusText())
-          .fontSize(12)
+        Text(this.isKirinNpu && this.stateName === 'ModelReady' && this.npuStats.length > 0
+             ? this.npuStats
+             : this.statusText())
+          .fontSize(11)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
           .fontColor($r('app.color.on_surface_variant'))
-          .margin({ top: 2 });
+          .margin({ top: 2 })
+          .onClick(() => {
+            if (!this.isKirinNpu || this.stateName !== 'ModelReady' || !this.engine) return;
+            const fields = this.engine.getNpuStats(true).split(' | ');
+            if (fields.length !== 2) return;
+            // Show only aggregate timings, never the prompt or generated text.
+            const metrics = fields[1].split(' ');
+            const lines: string[] = [];
+            for (const field of metrics) {
+              const kv = field.split('=');
+              if (kv.length !== 2) continue;
+              const v = kv[1].split('/');
+              if (kv[0] === 'pp') lines.push(`Prefill  ${v[0]} tok / ${v[1]} ms`);
+              if (kv[0] === 'cached') lines.push(`Cached  ${v[0]} tok`);
+              if (kv[0] === 'pp_ops' && v.length === 4) {
+                lines.push(`Backbone  ${(Number(v[0]) + Number(v[1])).toFixed(2)} ms`);
+                lines.push(`Head  ${v[2]} ms · Append  ${v[3]} ms`);
+              }
+              if (kv[0] === 'embed') lines.push(`Prefill embedding  ${v[0]} ms`);
+              if (kv[0] === 'cpu' && Number(v[0]) >= 0) lines.push(`Worker CPU  ${v[0]} ms`);
+              if (kv[0] === 'loops' && Number(v[0]) > 0) lines.push(`Loop corrections  ${v[0]}`);
+              if (kv[0] === 'gap') lines.push(`Turn gap  ${v[0]} ms`);
+              if (kv[0] === 'tg') lines.push(`Decode  ${v[0]} tok / ${v[1]} ms`);
+              if (kv[0] === 'err') lines.push(`NPU errors  ${v[0]}`);
+              if (kv[0] === 'ds' && v.length === 3) {
+                lines.push(`DSpark  ${v[0]}/${v[1]} accepted · ${v[2]} rounds`);
+              }
+            }
+            if (lines.length > 0) {
+              promptAction.showDialog({ title: 'MiniCPM-V 4.7 NPU', message: lines.join('\n'),
+                buttons: [{ text: 'OK', color: '#2468CB' }] }).catch(() => {});
+            }
+          });
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
       .padding({ left: 16 });
 
-      // Image slice button — hidden for text-only models
-      if (this.isVisionSupported) {
+      // Image slice button — hidden for text-only models and Kirin NPU fixed 336x336 ViT
+      if (this.isVisionSupported && !this.isKirinNpu) {
         Button({ type: ButtonType.Circle, stateEffect: true }) {
           Image($r('app.media.ic_image_slice'))
             .width(22).height(22)
@@ -672,7 +728,7 @@ struct Index {
         .backgroundColor(Color.Transparent)
         .enabled(this.isModelReady)
         .onClick(() => this.onClickPickImage())
-        .gesture(
+        .priorityGesture(
           LongPressGesture({ repeat: false, duration: 500 })
             .onAction(() => this.onLongPressImageDebug()),
         );

@@ -75,7 +75,8 @@ endif()
 add_library(entry SHARED
         napi_init.cpp
         llama_napi.cpp
-        omni_napi.cpp)
+        omni_napi.cpp
+        mcpm47_npu_napi.cpp)
 
 target_compile_definitions(entry PRIVATE
         GGML_SYSTEM_ARCH=${GGML_SYSTEM_ARCH}
@@ -95,7 +96,20 @@ target_include_directories(entry PRIVATE
         # The vendored nlohmann headers live under llama.cpp-omni/vendor.
         ${LLAMA_SRC}/vendor)
 
+find_library(HIAI_FOUNDATION_LIB
+        NAMES hiai_foundation libhiai_foundation.so
+        HINTS
+            "${CMAKE_SYSROOT}/../../../hms/native/sysroot/usr/lib/aarch64-linux-ohos"
+            "${OHOS_SDK_NATIVE}/../../hms/native/sysroot/usr/lib/aarch64-linux-ohos"
+            "C:/Program Files/Huawei/DevEco Studio/sdk/default/hms/native/sysroot/usr/lib/aarch64-linux-ohos"
+        NO_CMAKE_FIND_ROOT_PATH)
+if(NOT HIAI_FOUNDATION_LIB)
+    set(HIAI_FOUNDATION_LIB hiai_foundation)
+endif()
+message(STATUS "Using hiai_foundation: ${HIAI_FOUNDATION_LIB}")
+
 target_link_libraries(entry PRIVATE
+        libqos.so
         llama
         llama-common
         mtmd
@@ -104,7 +118,9 @@ target_link_libraries(entry PRIVATE
         # in automatically. Mirrors Android demo's CMakeLists.txt.
         voxcpm2_runtime
         libace_napi.z.so
-        libhilog_ndk.z.so)
+        libhilog_ndk.z.so
+        libneural_network_core.so
+        ${HIAI_FOUNDATION_LIB})
 
 
 # ------------------------------------------------------------------

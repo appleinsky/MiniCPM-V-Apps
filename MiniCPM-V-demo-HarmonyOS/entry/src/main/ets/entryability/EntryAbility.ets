@@ -13,7 +13,7 @@ const DOMAIN = 0xC0DE;
 const TAG = 'EntryAbility';
 const PREFS_NAME = 'model_prefs';
 const KEY_SELECTED_MODEL = 'selected_model_id';
-const DEFAULT_MODEL_ID = 'minicpm-v-4_6-instruct';
+const DEFAULT_MODEL_ID = 'minicpm-v-4_7-1b-npu';
 
 export default class EntryAbility extends UIAbility {
   async onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): Promise<void> {
