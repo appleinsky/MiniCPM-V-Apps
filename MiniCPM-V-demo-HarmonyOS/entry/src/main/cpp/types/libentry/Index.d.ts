@@ -77,7 +77,8 @@ export const mcpm47StreamUserPrompt: (
   prompt: string,
   predictLength: number,
   onToken: (token: string) => void,
-  onDone: (cancelled: boolean) => void
+  onDone: (cancelled: boolean) => void,
+  qwenLes2?: boolean
 ) => number;
 export const mcpm47SetEnableThinking: (enable: boolean) => void;
 export const mcpm47FullReset: () => void;

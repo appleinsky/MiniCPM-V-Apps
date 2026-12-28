@@ -1006,6 +1006,7 @@ struct McpmStreamCtx {
     napi_threadsafe_function tsfnDone  = nullptr;
     std::string              prompt;
     int                      maxTokens = 512;
+    bool                     les2 = false;
 };
 
 static void McpmTokJsCb(napi_env env, napi_value jsCb, void *, void * data) {
@@ -1184,7 +1185,7 @@ static void mcpm47StreamWorker(McpmStreamCtx * ctx) {
 
     if (g_mcpm && qwen.active()) {
         std::string stats;
-        bool ok = qwen.stream(ctx->prompt, ctx->maxTokens, g_mcpm->enableThinking, emitChunk, stats);
+        bool ok = qwen.stream(ctx->prompt, ctx->maxTokens, g_mcpm->enableThinking, ctx->les2, emitChunk, stats);
         cancelled = g_mcpmCancel.load();
         if (ok) {
             std::lock_guard<std::mutex> lk(g_mcpm->statsMu);
@@ -1685,8 +1686,8 @@ napi_value Mcpm47PrefillImage(napi_env env, napi_callback_info info) {
 }
 
 napi_value Mcpm47StreamUserPrompt(napi_env env, napi_callback_info info) {
-    size_t argc = 4;
-    napi_value argv[4];
+    size_t argc = 5;
+    napi_value argv[5];
     napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
     if (argc < 4) return makeInt(env, 1);
     if (!g_mcpm || (!qwen.active() && !g_mcpm->eng.initialized)) return makeInt(env, 5);
@@ -1698,6 +1699,7 @@ napi_value Mcpm47StreamUserPrompt(napi_env env, napi_callback_info info) {
     int32_t maxTok = 512;
     napi_get_value_int32(env, argv[1], &maxTok);
     ctx->maxTokens = maxTok;
+    if (argc >= 5 && qwen.active()) napi_get_value_bool(env, argv[4], &ctx->les2);
 
     napi_value nTok, nDone;
     napi_create_string_utf8(env, "mcpm47StreamToken", NAPI_AUTO_LENGTH, &nTok);

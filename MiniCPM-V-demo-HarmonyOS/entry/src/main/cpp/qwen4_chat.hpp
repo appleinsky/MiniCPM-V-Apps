@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+extern "C" void ggml_qwen4_app_set_les2(bool enabled);
+
 // Only the active model owns weights. ArkTS serializes load/reset/unload, while
 // cancel can be called from the UI during a streaming turn.
 class Qwen4Chat {
@@ -58,6 +60,23 @@ class Qwen4Chat {
                      m.prefillMs > 0 ? 1000.0 * m.computed / m.prefillMs : 0.0, m.decodeTps, m.acceptance,
                      m.cached, m.input, m.mode.c_str(), m.computed, m.output, m.prefillMs);
             turn.stats = summary;
+            if (e.contains("profile") && e["profile"].is_object()) {
+                const auto & p = e["profile"];
+                const auto d = p.value("decPerRd", nlohmann::json::object());
+                const auto u = p.value("decUfs", nlohmann::json::object());
+                const auto f = p.value("prefTotal", nlohmann::json::object());
+                const int rounds = p.value("rounds", 0);
+                char timing[320];
+                snprintf(timing, sizeof(timing),
+                    " | Prefill · CPU MoE %.0f ms · I/O %.0f ms · Stage %.0f ms"
+                    " | %d rounds · AR %d · Draft %.1f ms · Verify %.1f ms"
+                    " | Verify · I/O %.1f ms · CPU MoE %.1f ms · UFS %.1f reads/round",
+                    f.value("moeCpu", 0.), f.value("io", 0.), f.value("stg", 0.),
+                    rounds, p.value("arFallbackRounds", 0), p.value("draftMsPerRd", 0.),
+                    p.value("verifyMsPerRd", 0.), d.value("io", 0.), d.value("moeCpu", 0.),
+                    rounds ? u.value("coldReads", 0.) / rounds : 0.);
+                turn.stats += timing;
+            }
             turn.done = e.value("ok", false);
         }
     }
@@ -84,8 +103,18 @@ public:
         history.clear();
     }
     int load(const std::string & path) {
-        // Keep all eight routed experts. Filtering changes the target output.
-        setenv("LLAMA_LES2_FILTER", "0", 1);
+        // Keep Q8 mHC and the 12 GiB expert window. In fast mode retain
+        // both dominant experts and at least six of the eight during decode.
+        setenv("LLAMA_LES2_FILTER_MIN", "6", 1);
+        setenv("LLAMA_LES2_FILTER_KEEP_TOP", "2", 1);
+        setenv("KIRIN_LES_MAX_READ", "2", 1);
+        setenv("KIRIN_LES_THREADS", "2", 1);
+        setenv("KIRIN_DEC_NPU_MOE", "1", 1);
+        setenv("KIRIN_DEC_MOE_PERF", "2", 1);
+        setenv("KIRIN_DEC_MOE_MIN_S", "8", 1);
+        setenv("KIRIN_DEC_MOE_MIN_EXP", "4", 1);
+        setenv("KIRIN_DEC_MOE_MAX_EXP", "8", 1);
+        setenv("KIRIN_DEC_MOE_TIER0_ONLY", "1", 1);
         setenv("KIRIN_DEC_EXP_CAP", "80", 1);
         setenv("KIRIN_TIER1_Q2", "0", 1);
         setenv("KIRIN_DF_Q4X4", "1", 1);
@@ -103,13 +132,14 @@ public:
         reset();
         return 0;
     }
-    bool stream(const std::string & prompt, int limit, bool thinking,
+    bool stream(const std::string & prompt, int limit, bool thinking, bool les2,
                 const std::function<void(const std::string &)> & emit, std::string & stats) {
         std::string current = "<|im_start|>user\n" + content(prompt) + "<|im_end|>";
         std::string input;
         for (const auto & h : history) input += h;
         input += current;
         Turn turn{emit};
+        ggml_qwen4_app_set_les2(les2);
         const int rc = ggml_qwen4_phase3_chat_stream_session(file.c_str(), input.c_str(), limit,
             thinking ? 1 : 0, 2, session.c_str(), event, &turn);
         if (rc || !turn.done) {
@@ -117,7 +147,7 @@ public:
             turn.live.publish();
             return false;
         }
-        stats = turn.stats;
+        stats = std::string(les2 ? "LES2" : "Top-8") + " · " + turn.stats;
         // Recreate the template seen by the tokenizer. The stream adds a
         // display-only newline after each thought boundary, and omits both
         // markers entirely when reasoning is off. Exact matching keeps live KV.

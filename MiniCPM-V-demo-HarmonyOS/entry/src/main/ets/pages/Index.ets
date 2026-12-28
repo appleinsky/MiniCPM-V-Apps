@@ -69,6 +69,7 @@ struct Index {
   @State isKirinNpu: boolean = false;
   @State metrics: KirinTelemetry = new KirinTelemetry();
   @State sharedPrefix: boolean = true;
+  @State qwenLes2: boolean = false;
   private metricsTimer: number = -1;
   private pageVisible: boolean = true;
   @State isTextOnly: boolean = false;
@@ -179,6 +180,7 @@ struct Index {
         this.isVisionSupported = !!this.engine && this.engine.isVisionSupported();
         this.isKirinNpu = !!this.engine && this.engine.isKirinNpuActive();
         this.sharedPrefix = this.engine ? this.engine.sharedPrefixEnabled() : true;
+        if (this.engine) this.qwenLes2 = this.engine.qwenLes2;
         if (this.isKirinNpu) this.updateMetrics();
         const selected = LlamaEngine.getSelectedModel(getContext(this));
         this.isTextOnly = selected.isTextOnly;
@@ -733,7 +735,7 @@ struct Index {
   @Builder AppBar() {
     Row() {
       Column() {
-        Text(this.isKirinNpu ? (this.isTextOnly ? 'Qwen4 35B-A3B' : 'MiniCPM-V 4.7 NPU') : (this.isVisionSupported ? 'MiniCPM-V' : 'MiniCPM'))
+        Text(this.isKirinNpu ? (this.isTextOnly ? 'Qwen4 35B-A3B · ' + (this.qwenLes2 ? 'LES2' : 'Top-8') : 'MiniCPM-V 4.7 NPU') : (this.isVisionSupported ? 'MiniCPM-V' : 'MiniCPM'))
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.on_surface'));
@@ -747,8 +749,27 @@ struct Index {
             if (!this.isKirinNpu || this.stateName !== 'ModelReady' || !this.engine) return;
             const fields = this.engine.getNpuStats(true).split(' | ');
             if (this.isTextOnly) {
-              promptAction.showDialog({ title: 'Qwen4 35B-A3B', message: fields.join('\n'),
-                buttons: [{ text: 'OK', color: '#2468CB' }] }).catch(() => {});
+              const fresh = this.messageList.totalCount() <= 1;
+              const info = this.str('qwen_router_info');
+              if (!fresh) {
+                fields.push(this.str('qwen_router_fresh'));
+                promptAction.showDialog({ title: 'Qwen4 35B-A3B', message: fields.join('\n') + '\n\n' + info,
+                  buttons: [{ text: 'OK', color: '#2468CB' }] }).catch(() => {});
+                return;
+              }
+              AlertDialog.show({
+                title: 'Qwen4 35B-A3B · ' + (this.qwenLes2 ? 'LES2' : 'Top-8'),
+                message: info,
+                primaryButton: { value: this.str('btn_cancel'), action: () => undefined },
+                secondaryButton: {
+                  value: this.str(this.qwenLes2 ? 'qwen_top8' : 'qwen_fast'),
+                  action: () => {
+                    if (!this.engine || this.stateName !== 'ModelReady' || this.messageList.totalCount() > 1) return;
+                    this.qwenLes2 = !this.qwenLes2;
+                    this.engine.qwenLes2 = this.qwenLes2;
+                  }
+                }
+              });
               return;
             }
             if (fields.length !== 2) return;

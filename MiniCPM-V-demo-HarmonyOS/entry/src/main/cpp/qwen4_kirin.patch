@@ -1,0 +1,724 @@
+--- a/ggml-kirin-npu.cpp
++++ b/ggml-kirin-npu.cpp
+@@ -1045,6 +1045,14 @@
+                 const bool directIonOut = (ins.flags & 4u) != 0;
+                 const bool headMajorGdn = (fp16Bypass && nd->dim_n == 12288 && ctx->mhc_dense_exec.hasHeadMajorV35());
+                 const bool inHIsFp16    = (d->flags & 4) != 0;
++                // Require an immediate, matching GDN consumer. Other ops may
++                // reuse the attention arena. Check the live S on plan reuse.
++                KirinGdnInputView staged;
++                if (fp16Bypass && isKirin9050() && S > 256 && S <= ctx->chunk_gdn_exec.tMax() &&
++                    idx + 1 < nInst && plan->insts[idx + 1].opcode == KPLAN_CHUNK_GDN &&
++                    plan->insts[idx + 1].node->src[1] == nextNode && plan->insts[idx + 1].d->seq_len == S) {
++                    staged = ctx->chunk_gdn_exec.inputView();
++                }
+                 double t0 = nowMs();
+                 bool ok = ctx->mhc_dense_exec.runMhcDenseBatch(
+                     (const float *)node->src[0]->data,
+@@ -1062,11 +1070,13 @@
+                     directIonOut,
+                     nullptr, nullptr, nullptr, nullptr,
+                     headMajorGdn,
+-                    inHIsFp16);
++                    inHIsFp16, &staged);
+                 double dt = nowMs() - t0;
+                 if (ok) {
+                     const uint16_t * ionPtr = directIonOut ? ctx->mhc_dense_exec.lastOutDenseFp16Ptr() : nullptr;
+-                    if (ctx->mhc_dense_exec.lastOutWasHeadMajor()) {
++                    if (staged.filled == S && S > 0) {
++                        const_cast<ggml_kirin_op_desc *>(nd)->reserved = 5;
++                    } else if (ctx->mhc_dense_exec.lastOutWasHeadMajor()) {
+                         const_cast<ggml_kirin_op_desc *>(nd)->reserved = ionPtr ? 3 : 4;
+                     } else {
+                         const_cast<ggml_kirin_op_desc *>(nd)->reserved = ionPtr ? 2 : (fp16Bypass ? 1 : 0);
+@@ -1084,6 +1094,9 @@
+                     // Phase 14 v46: Pre-stage next MhcDense (MHC_MLP_PRE(L)) into inactive Bank ^ 1 during ChunkGdn/QsaFlash!
+                     prestageNextMhcWeights(ctx, plan, ins.nextMhcInstIdx);
+                 } else {
++                    // A reused plan can contain the preceding run's ION tag.
++                    const_cast<ggml_kirin_op_desc *>(nd)->reserved = 0;
++                    const_cast<ggml_kirin_op_desc *>(nd)->layer_ctx = nullptr;
+                     invokeCpuCustomOpFallback(node);
+                     invokeCpuCustomOpFallback(nextNode);
+                 }
+--- a/ggml_qwen4_35b_bench.cpp
++++ b/ggml_qwen4_35b_bench.cpp
+@@ -1491,6 +1491,27 @@
+     float frequencyPenalty = 0.06f;
+     bool  ngramGuard       = true;
+
++    struct CodeFence {
++        bool inside = false;
++        int ticks = 0;
++        void feed(const std::string & bytes) {
++            for (char c : bytes) {
++                if (c != '`') ticks = 0;
++                else if (++ticks == 3) inside = !inside;
++            }
++        }
++    } fence;
++
++    // Only committed tokens change the state. Draft slots may be rolled back.
++    bool inCodeBlock(const int32_t * blk, int len) const {
++        if (!tokRef) return false;
++        CodeFence cur = fence;
++        for (int i = 0; i < len; ++i) {
++            if (blk[i] >= 0 && blk[i] < kVocabSize) cur.feed(tokRef->tokenBytes(blk[i]));
++        }
++        return cur.inside;
++    }
++
+     const Qwen4TokenizerCpp * tokRef = nullptr;
+     int32_t eosId = -1, imEndId = -1, imStartId = -1, thinkOId = -1, thinkCId = -1, toolCallOId = -1, toolCallCId = -1;
+
+@@ -1580,6 +1601,7 @@
+         }
+         dirtyToks.clear();
+         genSeq.clear();
++        fence = {};
+         genSeq.reserve(512);
+         tokRef    = &tok;
+         eosId     = tok.eosId();
+@@ -1627,6 +1649,7 @@
+
+     void pushToken(int32_t tid) {
+         genSeq.push_back(tid);
++        if (tokRef && tid >= 0 && tid < kVocabSize) fence.feed(tokRef->tokenBytes(tid));
+         const int N = (int)genSeq.size();
+         if (tid >= 0 && tid < kVocabSize && classifyTok(tid) == 1) {
+             if (presCnt[(size_t)tid] == 0) {
+@@ -1735,7 +1758,9 @@
+                        seqAt(pos - (ext - 10) - 1) == seqAt(N - ext - 1)) {
+                     ext++;
+                 }
+-                if (ext >= 14) {
++                // Assertions frequently repeat a literal. Keep the adjacent
++                // cycle and third-occurrence bans, including inside code.
++                if (ext >= 14 && !inCodeBlock(blk, blkLen)) {
+                     addSlotBan(slot, nextT, 14.0f);
+                 }
+             }
+@@ -3496,6 +3521,91 @@
+     }, chunk);
+ }
+
++// Share each activation vector across two heads and both projections. The
++// four-token body and the 1..3 row tail have different reduction orders in
++// matmulF32Batch. Preserve both so chunk boundaries do not change gate values.
++static void projectGdnGates(ThreadPool & pool, const float * wa, const float * wb,
++                            const float * x, float * a, float * b, int S) {
++    int rows = 0;
++#if defined(__aarch64__)
++    static_assert(kHidden % 4 == 0, "GDN gate vector alignment");
++    rows = S & ~3;
++    // 32 input rows occupy 256 KiB. Work on a strip before moving to the
++    // next pair of heads, keeping the strip in the private cache.
++    constexpr int tile = 32;
++    pool.parallelFor(((rows + tile - 1) / tile) * 16, [&](int lo, int hi) {
++        for (int job = lo; job < hi; ++job) {
++            const int r = (job % 16) * 2, first = (job / 16) * tile;
++            const float * w0 = wa + (size_t)r * kHidden;
++            const float * w1 = wb + (size_t)r * kHidden;
++            for (int t = first; t < std::min(rows, first + tile); t += 4) {
++                float32x4_t sum[4][4] = {};
++                for (int k = 0; k < kHidden; k += 4) {
++                    const float32x4_t a0 = vld1q_f32(w0 + k), a1 = vld1q_f32(w0 + kHidden + k);
++                    const float32x4_t b0 = vld1q_f32(w1 + k), b1 = vld1q_f32(w1 + kHidden + k);
++                    #pragma clang loop unroll(full)
++                    for (int j = 0; j < 4; ++j) {
++                        const auto v = vld1q_f32(x + (size_t)(t + j) * kHidden + k);
++                        sum[j][0] = vfmaq_f32(sum[j][0], a0, v);
++                        sum[j][1] = vfmaq_f32(sum[j][1], a1, v);
++                        sum[j][2] = vfmaq_f32(sum[j][2], b0, v);
++                        sum[j][3] = vfmaq_f32(sum[j][3], b1, v);
++                    }
++                }
++                for (int j = 0; j < 4; ++j) {
++                    const size_t off = (size_t)(t + j) * 32 + r;
++                    a[off] = vaddvq_f32(sum[j][0]);
++                    a[off + 1] = vaddvq_f32(sum[j][1]);
++                    b[off] = vaddvq_f32(sum[j][2]);
++                    b[off + 1] = vaddvq_f32(sum[j][3]);
++                }
++            }
++        }
++    }, 1);
++#endif
++    if (rows < S) {
++        matmulF32Batch(pool, wa, x + (size_t)rows * kHidden, a + rows * 32, S - rows, 32, kHidden);
++        matmulF32Batch(pool, wb, x + (size_t)rows * kHidden, b + rows * 32, S - rows, 32, kHidden);
++    }
++}
++
++// Verification uses a four-accumulator dot product even for a single
++// token. Pair the two gates without changing that reduction tree.
++static void projectDecodeGates(ThreadPool & pool, const float * wa, const float * wb,
++                               const float * x, float * a, float * b, int S) {
++    pool.parallelFor(32, [&](int lo, int hi) {
++        for (int r = lo; r < hi; ++r) {
++            const float * w0 = wa + (size_t)r * kHidden;
++            const float * w1 = wb + (size_t)r * kHidden;
++            for (int t = 0; t < S; ++t) {
++                const float * xt = x + (size_t)t * kHidden;
++#if defined(__aarch64__)
++                float32x4_t sa[4] = {}, sb[4] = {};
++                for (int d = 0; d < kHidden; d += 16) {
++                    #pragma clang loop unroll(full)
++                    for (int j = 0; j < 4; ++j) {
++                        const int k = d + 4 * j;
++                        const auto v = vld1q_f32(xt + k);
++                        sa[j] = vfmaq_f32(sa[j], vld1q_f32(w0 + k), v);
++                        sb[j] = vfmaq_f32(sb[j], vld1q_f32(w1 + k), v);
++                    }
++                }
++                a[t * 32 + r] = vaddvq_f32(vaddq_f32(vaddq_f32(sa[0], sa[1]), vaddq_f32(sa[2], sa[3])));
++                b[t * 32 + r] = vaddvq_f32(vaddq_f32(vaddq_f32(sb[0], sb[1]), vaddq_f32(sb[2], sb[3])));
++#else
++                float sa = 0, sb = 0;
++                for (int k = 0; k < kHidden; ++k) {
++                    sa += w0[k] * xt[k];
++                    sb += w1[k] * xt[k];
++                }
++                a[t * 32 + r] = sa;
++                b[t * 32 + r] = sb;
++#endif
++            }
++        }
++    }, 2);
++}
++
+ static void rmsNormZeroCentered(const float * __restrict x, const float * __restrict w, float * __restrict out, int totalDim, int groupSize) {
+     int nGroups = totalDim / groupSize;
+     for (int g = 0; g < nGroups; ++g) {
+@@ -3982,7 +4092,7 @@
+                 mColdStop = true;
+                 mColdGen++;
+             }
+-            mColdCv.notify_all();
++            for (auto & cv : mColdCv) cv.notify_one();
+             for (auto & t : mColdWorkers) if (t.joinable()) t.join();
+             mColdWorkers.clear();
+         }
+@@ -4020,10 +4130,14 @@
+     // LES 2.0 + Phase 12 (v38) Byte-Budgeted Elastic Phase Transition:
+     //   decode=true  -> release shared prefill scratch banks & expand per-layer decode window to 86/L Q2_5 (3,440 total, 0 swap!)
+     //   decode=false -> trim per-layer windows to mPrefBytesPerLayer so core_v26.bin (925MB) + prefill bank fit < 5.5GB!
+-    void setDecodePhase(bool decode) {
++    void setDecodePhase(bool decode, bool shortCpuPrompt = false) {
+         const bool prev = mDecodePhase.exchange(decode, std::memory_order_acq_rel);
+-        const int targetCap = decode ? mDecWinPerLayer : mPrefWinPerLayer;
+-        const size_t targetBytes = decode ? mDecBytesPerLayer : mPrefBytesPerLayer;
++        // CPU prompts don't allocate the NPU prefill banks. Keep the same
++        // expert byte budget across this transition, without enabling
++        // decode demotion or speculation on prompt tokens.
++        const bool fullWindow = decode || shortCpuPrompt;
++        const int targetCap = fullWindow ? mDecWinPerLayer : mPrefWinPerLayer;
++        const size_t targetBytes = fullWindow ? mDecBytesPerLayer : mPrefBytesPerLayer;
+         mCurByteCap.store(targetBytes, std::memory_order_release);
+         mCurWinCap.store(targetCap, std::memory_order_release);
+         mCap = targetCap * kNumLayers;
+@@ -4038,7 +4152,7 @@
+                 memset(raw, 0, kStride);
+                 mFreeRawSlabs.push_back(std::make_shared<ExpertSlab>((uint8_t *)raw, kStride, false));
+             }
+-        } else if (prev) {
++        } else if (prev && !shortCpuPrompt) {
+             for (int L = 0; L < kNumLayers; ++L) {
+                 std::vector<SlabPtr> evicted;
+                 {
+@@ -5030,7 +5144,9 @@
+             mColdBusy.store(true, std::memory_order_release);
+             mColdGen++;
+         }
+-        mColdCv.notify_all();
++        // Only the assigned workers participate in the generation barrier.
++        // A single miss should wake a single reader, even with an eight-way pool.
++        for (int tid = 0; tid < mColdActiveWorkers; ++tid) mColdCv[tid].notify_one();
+     }
+
+     // A2 Incremental Ready-Wave collector (Plan D: waits for >= minBatch ready OR all done so all 8 CPU cores saturate!)
+@@ -5353,21 +5469,19 @@
+         kirin_npu::pinThreadToKirinEffCores();
+         uint64_t myGen = 0;
+         while (true) {
+-            int L = 0, total = 0, activeW = kColdThreads;
++            int L = 0, total = 0;
+             bool intoPrefBank = false;
+             const int * eids = nullptr;
+             SlabPtr * out = nullptr;
+             {
+                 std::unique_lock<std::mutex> lk(mColdMu);
+-                mColdCv.wait(lk, [&]() { return mColdStop || mColdGen != myGen; });
++                mColdCv[tid].wait(lk, [&]() { return mColdStop || (mColdGen != myGen && tid < mColdActiveWorkers); });
+                 if (mColdStop) return;
+                 myGen = mColdGen;
+                 L = mColdL; eids = mColdEids; out = mColdOut;
+                 intoPrefBank = mColdIntoPrefBank;
+-                activeW = mColdActiveWorkers;
+                 total = (int)mColdMissIdx.size();
+             }
+-            if (tid >= activeW) continue;
+             while (true) {
+                 int k = mColdNext.fetch_add(1, std::memory_order_relaxed);
+                 if (k >= total) break;
+@@ -5436,7 +5550,7 @@
+     bool mStop = false;
+
+     std::mutex mColdMu;
+-    std::condition_variable mColdCv, mColdDoneCv;
++    std::condition_variable mColdCv[kColdThreads], mColdDoneCv;
+     std::vector<std::thread> mColdWorkers;
+     bool mColdStop = false;
+     std::atomic<bool> mColdBusy{false};
+@@ -5629,6 +5743,7 @@
+     int32_t lmTop1Out[16] = {};
+     RepPenaltyState repPenBuf;
+     RepPenaltyState * activeRepPen = nullptr;
++    bool appLes2 = false;
+
+     // Phase 19 v54: Official Qwen4-35B-A3B Native MTP (1 Full-Attention + MoE Layer, qwen4_mtp.bin)
+     //   Extreme-Optimized with:
+@@ -5761,6 +5876,7 @@
+     std::vector<float> mlpPreOut; // [S, 1536] filled by Fused MHC_MLP MhcDenseM256!
+     std::vector<float> moeAccumA, moeAccumB, shActMid, shOutBuf, moeTaskOut;
+     std::vector<float> pleEmbBuf, pleKeyBuf, pleValBuf, lmFinalXBuf;
++    std::vector<float> pleConvTile;
+     std::vector<float> qsaKAll, qsaVAll, qsaKvOut, qsaQHeads, qsaGateAll;
+     std::vector<uint16_t> qsaQFp16;
+     std::vector<int8_t> moeXI8, shI8;
+@@ -9306,7 +9422,10 @@
+         if (outSaveMs) *outSaveMs = 0.0;
+         if (outFileMB) *outFileMB = 0.0;
+         if (prefixCacheDir.empty() || prefixToks.size() < 16 || (int)prefixToks.size() != totalSeen) return false;
+-        if (isSystemPrompt) sessionHash = 0ULL;
++        // The app never reopens a private session ID. Keep live KV and
++        // RAM anchors, but persist only explicitly shared system prompts.
++        if (!isSystemPrompt) return false;
++        sessionHash = 0ULL;
+         waitDfCtxAsync();
+
+         const int T = totalSeen;
+@@ -10379,51 +10498,70 @@
+         matmulQ8Batch(*pool, pleW.valProjQ8, actA, valAll.data(), S, kHidden, kHidden);
+
+         const float invSqrtH = 1.0f / sqrtf((float)kHidden);
+-        alignas(64) float kNorm[kHcHidden], qNorm[kHcHidden], gv[kHcHidden], gvn[kHcHidden];
++        // Normalize and gate independent rows first. Once K is consumed its
++        // storage holds gated V. Keep only one tile of normalized history in
++        // prefill, or write directly into the rollback snapshot in verification.
++        constexpr int tile = 32;
+         if (activeSnap) activeSnap->pleGvNorm.resize((size_t)S * kHcHidden);
+-        for (int t = 0; t < S; ++t) {
+-            float * ht = hOut + (size_t)t * kHcHidden;
+-            const float * vt = valAll.data() + (size_t)t * kHidden;
+-            rmsNormZeroCentered(keyRaw.data() + (size_t)t * kHcHidden, pleW.normKey, kNorm, kHcHidden, kHidden);
+-            rmsNormZeroCentered(ht, pleW.normQuery, qNorm, kHcHidden, kHidden);
+-            for (int s = 0; s < kHcCount; ++s) {
+-                const float * kn = kNorm + s * kHidden;
+-                const float * qn = qNorm + s * kHidden;
+-                float dot = 0.0f;
++        else pleConvTile.resize((size_t)std::min(S, tile) * kHcHidden);
++        for (int base = 0; base < S; base += tile) {
++            const int count = std::min(tile, S - base);
++            float * history = activeSnap ? activeSnap->pleGvNorm.data() + (size_t)base * kHcHidden
++                                         : pleConvTile.data();
++            pool->parallelFor(count * kHcCount, [&](int lo, int hi) {
++                alignas(64) float kn[kHidden], qn[kHidden];
++                for (int row = lo; row < hi; ++row) {
++                    const int t = base + row / kHcCount;
++                    const int group = (row % kHcCount) * kHidden;
++                    const size_t off = (size_t)t * kHcHidden + group;
++                    const float * vt = valAll.data() + (size_t)t * kHidden;
++                    rmsNormZeroCentered(keyRaw.data() + off, pleW.normKey + group, kn, kHidden, kHidden);
++                    rmsNormZeroCentered(hOut + off, pleW.normQuery + group, qn, kHidden, kHidden);
++                    float dot = 0.0f;
+ #if defined(__aarch64__)
+-                float32x4_t vd0 = vdupq_n_f32(0.0f), vd1 = vdupq_n_f32(0.0f);
+-                for (int i = 0; i < kHidden; i += 8) {
+-                    vd0 = vfmaq_f32(vd0, vld1q_f32(kn + i),     vld1q_f32(qn + i));
+-                    vd1 = vfmaq_f32(vd1, vld1q_f32(kn + i + 4), vld1q_f32(qn + i + 4));
+-                }
+-                dot = vaddvq_f32(vaddq_f32(vd0, vd1));
++                    float32x4_t vd0 = vdupq_n_f32(0.0f), vd1 = vdupq_n_f32(0.0f);
++                    for (int i = 0; i < kHidden; i += 8) {
++                        vd0 = vfmaq_f32(vd0, vld1q_f32(kn + i),     vld1q_f32(qn + i));
++                        vd1 = vfmaq_f32(vd1, vld1q_f32(kn + i + 4), vld1q_f32(qn + i + 4));
++                    }
++                    dot = vaddvq_f32(vaddq_f32(vd0, vd1));
+ #else
+-                for (int i = 0; i < kHidden; ++i) dot += kn[i] * qn[i];
++                    for (int i = 0; i < kHidden; ++i) dot += kn[i] * qn[i];
+ #endif
+-                float g = dot * invSqrtH;
+-                float sg = (g >= 0.0f) ? 1.0f : -1.0f;
+-                float sig = sigmoidF(sqrtf(std::max(fabsf(g), 1e-6f)) * sg);
+-                float * gvs = gv + s * kHidden;
++                    float g = dot * invSqrtH;
++                    float sg = (g >= 0.0f) ? 1.0f : -1.0f;
++                    float sig = sigmoidF(sqrtf(std::max(fabsf(g), 1e-6f)) * sg);
++                    float * gvs = keyRaw.data() + off;
+ #if defined(__aarch64__)
+-                float32x4_t vsig = vdupq_n_f32(sig);
+-                for (int i = 0; i < kHidden; i += 4) vst1q_f32(gvs + i, vmulq_f32(vsig, vld1q_f32(vt + i)));
++                    float32x4_t vsig = vdupq_n_f32(sig);
++                    for (int i = 0; i < kHidden; i += 4) vst1q_f32(gvs + i, vmulq_f32(vsig, vld1q_f32(vt + i)));
+ #else
+-                for (int i = 0; i < kHidden; ++i) gvs[i] = sig * vt[i];
++                    for (int i = 0; i < kHidden; ++i) gvs[i] = sig * vt[i];
+ #endif
+-            }
+-            rmsNormZeroCentered(gv, pleW.normConv, gvn, kHcHidden, kHidden);
+-            if (activeSnap) memcpy(activeSnap->pleGvNorm.data() + (size_t)t * kHcHidden, gvn, kHcHidden * sizeof(float));
+-            pool->parallelFor(kHcHidden, [&](int c0, int c1) {
+-                for (int c = c0; c < c1; ++c) {
++                    rmsNormZeroCentered(gvs, pleW.normConv + group,
++                                        history + (size_t)row * kHidden, kHidden, kHidden);
++                }
++            }, 1);
++            // Each worker owns disjoint channels for the entire tile. The
++            // causal taps are at t-9, t-6, t-3 and t. Commit the last nine
++            // samples once, including partial tiles and one-token decoding.
++            pool->parallelFor(kHcHidden, [&](int lo, int hi) {
++                for (int c = lo; c < hi; ++c) {
+                     float * st = pleConvState.data() + (size_t)c * 9;
+                     const float * cw = pleW.convW + (size_t)c * 4;
+-                    float cur = gvn[c];
+-                    float convOut = cw[0] * st[0] + cw[1] * st[3] + cw[2] * st[6] + cw[3] * cur;
+-                    memmove(st, st + 1, 8 * sizeof(float));
+-                    st[8] = cur;
+-                    ht[c] += gv[c] + siluF(convOut);
+-                }
+-            }, 512);
++                    auto sample = [&](int t) {
++                        return t < 0 ? st[9 + t] : history[(size_t)t * kHcHidden + c];
++                    };
++                    for (int t = 0; t < count; ++t) {
++                        const float convOut = cw[0] * sample(t - 9) + cw[1] * sample(t - 6)
++                                            + cw[2] * sample(t - 3) + cw[3] * sample(t);
++                        const size_t off = (size_t)(base + t) * kHcHidden + c;
++                        hOut[off] += keyRaw[off] + siluF(convOut);
++                    }
++                    if (count < 9) memmove(st, st + count, (9 - count) * sizeof(float));
++                    for (int t = std::max(0, count - 9); t < count; ++t) st[t + 9 - count] = sample(t);
++                }
++            }, 128);
+         }
+         timers.pleMs += (nowMs() - t0);
+     }
+@@ -10863,10 +11001,9 @@
+         }
+         const bool isPrefill = (S >= 32);
+         const int effK = resolveEffectiveTopK(L, isPrefill);
+-        static const bool les2FilterOn = []() {
+-            const char * s = getenv("LLAMA_LES2_FILTER");
+-            return s && *s && *s != '0';
+-        }();
++        // A short prompt or final chunk is not verification. The engine
++        // arms activeRepPen only after processing the entire prompt.
++        const bool les2FilterOn = appLes2 && activeRepPen != nullptr;
+         static const int les2FilterMin = []() {
+             const char * s = getenv("LLAMA_LES2_FILTER_MIN");
+             int v = (s && *s) ? atoi(s) : 4;
+@@ -11449,11 +11586,16 @@
+ #if defined(__aarch64__) && defined(__ARM_FEATURE_MATMUL_INT8)
+                 if (kirin_npu::hasArmI8mm() && S <= 12) {
+                     std::vector<Kirin9050MoeLut24Executor::MultiTokExpDesc> multiDescs;
+-                    std::vector<int> s1Idx;
+                     multiDescs.reserve(groups.size());
+-                    s1Idx.reserve(groups.size());
++                    // The descending count sort places all one-token experts
++                    // last. Allocate in that order and write their outputs
++                    // straight into the reduction buffer, preserving sum order.
++                    size_t firstSingle = groups.size();
++                    int outRow = 0;
+                     for (size_t i = 0; i < groups.size(); ++i) {
+-                        const auto & g = groups[i];
++                        auto & g = groups[i];
++                        g.outBase = outRow;
++                        outRow += g.cnt;
+                         if (g.cnt >= 2 && g.cnt <= 12) {
+                             Kirin9050MoeLut24Executor::MultiTokExpDesc md{};
+                             md.blob     = g.blob;
+@@ -11463,7 +11605,7 @@
+                             for (int k = 0; k < g.cnt; ++k) { md.toks[k] = g.toks[k]; md.wts[k] = g.wts[k]; }
+                             multiDescs.push_back(md);
+                         } else if (g.cnt == 1) {
+-                            s1Idx.push_back((int)i);
++                            firstSingle = std::min(firstSingle, i);
+                         } else {
+                             if (g.tierType == 2) {
+                                 for (int kk = 0; kk < g.cnt; ++kk) {
+@@ -11487,32 +11629,23 @@
+                             multiDescs.data(), (int)multiDescs.size(), moeXI8.data(), moeXSc.data(), S,
+                             moeTaskOut.data(), [&](int n, auto && fn, int ch) { pool->parallelFor(n, fn, ch); });
+                     }
+-                    if (!s1Idx.empty()) {
+-                        thread_local std::vector<float> s1OutBuf;
+-                        if (s1OutBuf.size() < 16ULL * kHidden) s1OutBuf.resize(16ULL * kHidden);
+-                        float * s1Out = s1OutBuf.data();
+-                        for (size_t b0 = 0; b0 < s1Idx.size(); b0 += 16) {
+-                            const int nB = (int)std::min<size_t>(16, s1Idx.size() - b0);
+-                            const uint8_t * bPtrs[16];
+-                            uint8_t isQ3F[16];
+-                            float rWts[16];
+-                            int tIds[16];
+-                            for (int j = 0; j < nB; ++j) {
+-                                const auto & g = groups[s1Idx[b0 + j]];
+-                                bPtrs[j] = g.blob;
+-                                isQ3F[j] = g.tierType;
+-                                rWts[j]  = g.wts[0];
+-                                tIds[j]  = g.toks[0];
+-                            }
+-                            Kirin9050MoeLut24Executor::computeLut24ExpertsMultiTokS1FlatParallel_NEON(
+-                                bPtrs, isQ3F, rWts, tIds, nB, moeXI8.data(), moeXSc.data(), S,
+-                                s1Out, [&](int n, auto && fn, int ch) { pool->parallelFor(n, fn, ch); });
+-                            for (int j = 0; j < nB; ++j) {
+-                                const auto & g = groups[s1Idx[b0 + j]];
+-                                memcpy(moeTaskOut.data() + (size_t)g.outBase * kHidden,
+-                                       s1Out + (size_t)j * kHidden, kHidden * sizeof(float));
+-                            }
++                    for (size_t base = firstSingle; base < groups.size(); base += 16) {
++                        const int n = (int)std::min<size_t>(16, groups.size() - base);
++                        const uint8_t * blobs[16];
++                        uint8_t tiers[16];
++                        float weights[16];
++                        int tokens[16];
++                        for (int j = 0; j < n; ++j) {
++                            const auto & g = groups[base + j];
++                            blobs[j] = g.blob;
++                            tiers[j] = g.tierType;
++                            weights[j] = g.wts[0];
++                            tokens[j] = g.toks[0];
+                         }
++                        Kirin9050MoeLut24Executor::computeLut24ExpertsMultiTokS1FlatParallel_NEON(
++                            blobs, tiers, weights, tokens, n, moeXI8.data(), moeXSc.data(), S,
++                            moeTaskOut.data() + (size_t)groups[base].outBase * kHidden,
++                            [&](int count, auto && fn, int ch) { pool->parallelFor(count, fn, ch); });
+                     }
+                 } else
+ #endif
+@@ -12407,37 +12540,10 @@
+     float * qkvAll = eng->gdnQkvBuf.data();
+     float * aAll   = eng->gdnABuf.data();
+     float * bAll   = eng->gdnBBuf.data();
+-    // Phase 29/30: Use 4-token blocked FP32 GEMM for S >= 16 (cuts 15.4 GB redundant xIn reads!), fused 1-barrier for Decode!
+     if (S >= 16) {
+-        matmulF32Batch(*eng->pool, lw.aW, xIn, aAll, S, 32, kHidden);
+-        matmulF32Batch(*eng->pool, lw.bW, xIn, bAll, S, 32, kHidden);
++        projectGdnGates(*eng->pool, lw.aW, lw.bW, xIn, aAll, bAll, S);
+     } else {
+-        eng->pool->parallelFor(64, [&](int r0, int r1) {
+-            for (int row = r0; row < r1; ++row) {
+-                const bool isB = (row >= 32);
+-                const int r = isB ? (row - 32) : row;
+-                const float * w = (isB ? lw.bW : lw.aW) + (size_t)r * kHidden;
+-                float * dst = isB ? bAll : aAll;
+-                for (int t = 0; t < S; ++t) {
+-                    const float * xt = xIn + (size_t)t * kHidden;
+-#if defined(__aarch64__)
+-                    float32x4_t s0 = vdupq_n_f32(0.0f), s1 = vdupq_n_f32(0.0f);
+-                    float32x4_t s2 = vdupq_n_f32(0.0f), s3 = vdupq_n_f32(0.0f);
+-                    for (int d = 0; d < kHidden; d += 16) {
+-                        s0 = vfmaq_f32(s0, vld1q_f32(w + d),      vld1q_f32(xt + d));
+-                        s1 = vfmaq_f32(s1, vld1q_f32(w + d + 4),  vld1q_f32(xt + d + 4));
+-                        s2 = vfmaq_f32(s2, vld1q_f32(w + d + 8),  vld1q_f32(xt + d + 8));
+-                        s3 = vfmaq_f32(s3, vld1q_f32(w + d + 12), vld1q_f32(xt + d + 12));
+-                    }
+-                    dst[(size_t)t * 32 + r] = vaddvq_f32(vaddq_f32(vaddq_f32(s0, s1), vaddq_f32(s2, s3)));
+-#else
+-                    float acc = 0.0f;
+-                    for (int d = 0; d < kHidden; ++d) acc += w[d] * xt[d];
+-                    dst[(size_t)t * 32 + r] = acc;
+-#endif
+-                }
+-            }
+-        }, 4);
++        projectDecodeGates(*eng->pool, lw.aW, lw.bW, xIn, aAll, bAll, S);
+     }
+     const bool dblBufSpec = (eng->activeSnap != nullptr && S > 1);
+     float * replayQkvDst = nullptr;
+@@ -13907,26 +14013,36 @@
+     float * aAll = eng->gdnABuf.data();
+     float * bAll = eng->gdnBBuf.data();
+
+-    // Phase 7: Row-outer 4-token blocked FP32 GEMM for aW/bW (eliminates 7.7-15.4 GB redundant DRAM reads at S=512..1024!)
+-    matmulF32Batch(*eng->pool, lw.aW, xIn, aAll, S, 32, kHidden);
+-    matmulF32Batch(*eng->pool, lw.bW, xIn, bAll, S, 32, kHidden);
++    projectGdnGates(*eng->pool, lw.aW, lw.bW, xIn, aAll, bAll, S);
+     const ggml_kirin_op_desc * p1d = getKirinOpDesc(node->src[1]);
+     // Plan C Direct ION & Head-Major Handoff:
+     //   reserved==1: row-major FP16 host | reserved==2: row-major FP16 ION
+     //   reserved==3: head-major FP16 ION (strideT=256) | reserved==4: head-major FP16 host (strideT=S)
++    // 5 denotes a complete M256 pair already packed into GDN input tensors.
++    const bool staged = p1d && p1d->reserved == 5;
+     const bool qkvzIsFp16    = (p1d != nullptr && p1d->reserved >= 1 && p1d->reserved <= 4);
+     const bool qkvzHeadMajor = (p1d != nullptr && (p1d->reserved == 3 || p1d->reserved == 4));
+     const int  qkvzStrideT   = (p1d != nullptr && p1d->reserved == 3) ? 256 : S;
+     const void * qkvzSrc     = (p1d != nullptr && (p1d->reserved == 2 || p1d->reserved == 3) && p1d->layer_ctx != nullptr)
+                                    ? p1d->layer_ctx
+                                    : static_cast<const void *>(qkvz);
+-    return exec.runChunkGdnFromQkvz(
++    const bool ok = exec.runChunkGdnFromQkvz(
+         eng->gdnRec[L].data(), eng->gdnConv[L].data(),
+         qkvzSrc, lw.convW, aAll, bAll, lw.aLog, lw.dtBias,
+         lw.gdnNorm, yAll, S,
+         [&](int n, auto && fn) { eng->pool->parallelFor(n, fn, 4); },
+         /*stateIsZero=*/(eng->totalSeen == 0), qkvzIsFp16,
+-        qkvzHeadMajor, qkvzStrideT, &eng->gdnRecTransposed[L]);
++        qkvzHeadMajor, qkvzStrideT, &eng->gdnRecTransposed[L], staged);
++    if (!ok && staged) {
++        // The CPU callback expects a real row-major FP32 projection. The
++        // fusion bypassed that tensor, so materialize it only on failure.
++        const auto view = exec.inputView();
++        auto * out = static_cast<float *>(node->src[1]->data);
++        for (int t = 0; t < S; ++t)
++            for (int g = 0; g < 96; ++g)
++                cvtFp16ToF32Row(view.head(g, t), out + ((size_t)t * 96 + g) * 128, 128);
++    }
++    return ok;
+ }
+
+ static bool hook_run_qsa_flash(Kirin9050QsaFlashExecutor & exec, Kirin9050DenseExecutor & denseExec,
+@@ -16518,6 +16634,13 @@
+ }
+
+ extern "C" __attribute__((visibility("default")))
++void ggml_qwen4_app_set_les2(bool enabled) {
++    auto & rt = qwen4_ggml::getPhase3Runtime();
++    std::lock_guard<std::mutex> lock(rt.mu);
++    rt.eng.appLes2 = enabled;
++}
++
++extern "C" __attribute__((visibility("default")))
+ void ggml_qwen4_phase3_set_sampling(float repeat_penalty,
+                                     float presence_penalty,
+                                     float frequency_penalty,
+@@ -16620,7 +16743,9 @@
+     }
+
+     eng.experts.resetStats();
+-    eng.experts.setDecodePhase(false); // LES 2.0 Prefill phase: 60/L protected decode window + shared prefill bank + promotion!
++    // Keep the same 96-row boundary as the 9050 execution plan. Forcing
++    // the padded M256 pipeline at 48 regressed 58..69-token chat prompts.
++    eng.experts.setDecodePhase(false, kirin_npu::hasArmI8mm() && promptIds.size() < 96);
+     ggml_backend_kirin_npu_set_phase(rt.b_npu, 0);
+     emitEvt(on_event, user_data, "{\"type\":\"phase\",\"phase\":\"prefill\"}");
+
+--- a/kirin_superkernels.hpp
++++ b/kirin_superkernels.hpp
+@@ -132,6 +132,30 @@
+ // =================================================================================================
+ // 1. Kirin9050MhcDenseExecutor (qwen4_mhc_dense_m{16,64,256}.omc + 8T Parallel Staging)
+ // =================================================================================================
++// The two M256 output slots may be reused immediately after unpack.
++// Route each completed tile straight into the next GDN operator's ION
++// inputs (separate attention arena). Only a full single chunk is eligible.
++struct KirinGdnInputView {
++    uint16_t * qkv = nullptr;
++    uint16_t * z = nullptr;
++    int capacity = 0;
++    int filled = 0;
++
++    uint16_t * head(int g, int t) const {
++        return (g < 64 ? qkv : z) + ((size_t)(g % 64) * capacity + t) * 128;
++    }
++
++    void stageHead(int g, int start, int rows, const uint16_t * tile, bool headMajor) const {
++        auto * dst = head(g, start);
++        if (headMajor) {
++            memcpyNtArm64(dst, tile + (size_t)g * 256 * 128, (size_t)rows * 128 * sizeof(uint16_t));
++        } else {
++            for (int r = 0; r < rows; ++r)
++                memcpy(dst + r * 128, tile + ((size_t)r * 96 + g) * 128, 128 * sizeof(uint16_t));
++        }
++    }
++};
++
+ class Kirin9050MhcDenseExecutor {
+ public:
+     Kirin9050MhcDenseExecutor() = default;
+@@ -375,7 +399,7 @@
+                           const float * shGateVec = nullptr,
+                           float * outShF32 = nullptr,
+                           bool headMajorGdnOut = false,
+-                          bool inHIsFp16 = false) {
++                          bool inHIsFp16 = false, KirinGdnInputView * gdn = nullptr) {
+ #if KIRIN_NPU_HAS_OH_NNRT
+         if (!mReady || S <= 0) return false;
+         mLastOutDenseFp16 = nullptr;
+@@ -478,6 +502,8 @@
+
+         // P1 SplitStageAndLaunch 2-Slot Ping-Pong for M=256 when S > 256 (overlaps CPU F32->FP16 stage & unpack 100% with NPU!)
+         if (use256 && S > Mcap && mHasM256PP && mNpuStream && !skipHostDenseCopy) {
++            const bool toGdn = gdn && gdn->qkv && gdn->z && gdn->capacity >= S &&
++                               outDenseRawFp16 && denseN == 12288;
+             NN_Tensor * runInA[11], * runInB[11];
+             runInA[0] = mIn256[0];  runInB[0] = mIn256B[0];
+             for (int i = 0; i < 8; ++i) { runInA[i + 1] = mWBank[bank][i]; runInB[i + 1] = mWBank[bank][i]; }
+@@ -521,7 +547,13 @@
+                     mPar.parallelMemcpy(outWhtI8 + (size_t)t0 * 2048, whtI8P, (size_t)curM * 2048);
+                     memcpy(outWhtSc + t0, whtScP, (size_t)curM * sizeof(float));
+                 }
+-                if (useHeadMajorGdn && yDenseOut) {
++                if (toGdn) {
++                    mPar.parallelFor(96, [&](int g0, int g1) {
++                        for (int g = g0; g < g1; ++g)
++                            gdn->stageHead(g, t0, curM, oDns16, useHeadMajorGdn);
++                    }, 4);
++                    gdn->filled += curM;
++                } else if (useHeadMajorGdn && yDenseOut) {
+                     uint16_t * dstHm = reinterpret_cast<uint16_t *>(yDenseOut);
+                     mPar.parallelFor(96, [&](int g0, int g1) {
+                         for (int g = g0; g < g1; ++g) {
+@@ -539,7 +571,7 @@
+                             float * di = outInj + (size_t)(t0 + r) * 4;
+                             for (int s = 0; s < 4; ++s) di[s] = oInjP[(size_t)s * Mcap + r];
+                         }
+-                        if (!useHeadMajorGdn && denseN > 0 && yDenseOut) {
++                        if (!toGdn && !useHeadMajorGdn && denseN > 0 && yDenseOut) {
+                             if (outDenseRawFp16) {
+                                 uint16_t * dst16 = reinterpret_cast<uint16_t *>(yDenseOut) + (size_t)(t0 + r) * denseN;
+                                 memcpy(dst16, oDns16 + (size_t)r * denseN, (size_t)denseN * sizeof(uint16_t));
+@@ -825,6 +857,12 @@
+
+     bool isReady() const { return mReady; }
+     int tMax() const { return mTMax; }
++    KirinGdnInputView inputView() const {
++#if KIRIN_NPU_HAS_OH_NNRT
++        if (mReady) return {pQkvRaw, pZIn, mTMax, 0};
++#endif
++        return {};
++    }
+     size_t ionArenaBytes() const { return mIonBytes; }
+     void setIonPool(KirinIonArenaPool * pool) { mIonPool = pool; }
+
+@@ -929,10 +967,11 @@
+                              float * yOutF32, int S, ParFn && parFor,
+                              bool stateIsZero = false, bool qkvzIsFp16 = false,
+                              bool qkvzHeadMajor = false, int qkvzHeadStrideT = 0,
+-                             bool * stateTransposedInOut = nullptr) {
++                             bool * stateTransposedInOut = nullptr, bool staged = false) {
+ #if KIRIN_NPU_HAS_OH_NNRT
+         if (!mReady || S <= 0) return false;
+         const int Tcap = mTMax;
++        if (staged && S > Tcap) return false;
+         if (qkvzHeadStrideT <= 0) qkvzHeadStrideT = S;
+         memcpy(pNormW, gdnNormF32, 128 * sizeof(float));
+         for (int h = 0; h < 32; ++h) {
+@@ -991,9 +1030,14 @@
+             }
+             const float    * qkvzF32 = qkvzIsFp16 ? nullptr : static_cast<const float *>(qkvzRaw);
+             const uint16_t * qkvzU16 = qkvzIsFp16 ? static_cast<const uint16_t *>(qkvzRaw) : nullptr;
+-            parFor(64, [&](int g0, int g1) {
++            parFor(staged ? 32 : 64, [&](int g0, int g1) {
+                 for (int g = g0; g < g1; ++g) {
+-                    if (qkvzIsFp16 && qkvzHeadMajor) {
++                    if (staged) {
++                        for (int dt = 0; dt < curT; ++dt) {
++                            pAbRaw[((size_t)g * Tcap + dt) * 2]     = f32ToFp16Bits(aAllF32[(size_t)dt * 32 + g]);
++                            pAbRaw[((size_t)g * Tcap + dt) * 2 + 1] = f32ToFp16Bits(bAllF32[(size_t)dt * 32 + g]);
++                        }
++                    } else if (qkvzIsFp16 && qkvzHeadMajor) {
+                         // Plan C: 100% contiguous head-major burst copy (zero per-token 256B strided loop!)
+                         memcpyNtArm64(pQkvRaw + (size_t)g * (size_t)Tcap * 128ULL,
+                                       qkvzU16 + ((size_t)g * (size_t)qkvzHeadStrideT + (size_t)t0) * 128ULL,

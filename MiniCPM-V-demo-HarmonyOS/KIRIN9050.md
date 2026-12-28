@@ -1,6 +1,6 @@
 # Kirin 9050 on HarmonyOS
 
-[Download the signed v2.7 test HAP](https://kirin.obs.cn-north-305.tjaicc.com/MiniCPM/software/MiniCPM-V-demo-HarmonyOS-v2.7.hap) · [SHA-256](https://kirin.obs.cn-north-305.tjaicc.com/MiniCPM/software/SHA256SUMS.txt)
+[Download the signed v2.8 test HAP](https://kirin.obs.cn-north-305.tjaicc.com/MiniCPM/software/MiniCPM-V-demo-HarmonyOS-v2.8.hap) · [SHA-256](https://kirin.obs.cn-north-305.tjaicc.com/MiniCPM/software/SHA256SUMS.txt)
 
 The Release build uses a device-limited development profile. Other devices need a locally signed build. This client uses a single HAP. It does not need the Qwen4 host runtime HSP.
 
@@ -14,9 +14,18 @@ The Release build uses a device-limited development profile. Other devices need 
 | Model | Download | Features |
 |---|---|---|
 | [MiniCPM-V 4.7 1B](https://kirin.obs.cn-north-305.tjaicc.com/MiniCPM/kirin-model-gguf/MiniCPM-V-4.7-1B-Kirin9050.gguf) | 1.66 GiB | Text and image input, DSpark, 1024-token context |
-| [Qwen4-35B-A3B](https://kirin.obs.cn-north-305.tjaicc.com/Qwen4-35B-A3B/kirin-model-gguf/Qwen4-35B-A3B-Kirin9050-Affine.gguf) | 24.91 GiB | Text chat, adaptive DFlash2, eight routed experts |
+| [Qwen4-35B-A3B](https://kirin.obs.cn-north-305.tjaicc.com/Qwen4-35B-A3B/kirin-model-gguf/Qwen4-35B-A3B-Kirin9050-Affine.gguf) | 24.91 GiB | Text chat, adaptive DFlash2, selectable LES2 / Top-8 |
 
 Both models use hardware-specific GGUF v3 layouts. Generic llama.cpp loaders cannot run these packed tensors. The app stores each download under `files/models/<model-id>` and reads the GGUF directly. MiniCPM's six OMCs come from the HAP. Qwen4's operators come from its GGUF. Older installations with a complete set of MiniCPM binary weights retain a startup fallback. Download and load the GGUF in Model Manager to migrate.
+
+## Qwen4 execution modes
+
+Tap the status line under the Qwen4 title before sending the first message. The title shows the current mode. Start a new conversation to switch modes. The choice applies for the lifetime of the engine instance and is independent of the shared prefix cache.
+
+- **LES2** is optional. A long Chinese summarization test changed a stated event end time from 16:00 to 16:30 with this mode enabled. Prefill uses all eight routed experts. During decoding LES2 keeps the two highest-ranked experts and at least six overall. It can skip uncached experts and change generated text.
+- **Top-8** is the default and keeps all eight at every step. Both modes keep Q8 mHC, adaptive DFlash2 and the 9050 decode MoE path for eligible verification batches.
+
+After generation, tap the same status line to inspect prompt CPU MoE, I/O and staging time, draft and verification time per round, and cold expert reads. Stage timers can overlap. AR counts rounds where the adaptive controller suspended speculation. To measure uncached throughput, disable shared prefix reuse and start a fresh conversation per input. Check that Prefix shows zero reused tokens. Compare ordinary tasks separately from copying, rewriting, and warmed benchmarks. Private chat snapshots stay in memory because this client does not reopen a private session ID after restart.
 
 ## Live chat metrics
 
@@ -38,6 +47,8 @@ During generation, the chat header reads a native snapshot every 200 ms. It keep
 - `cold` means no prefix matched. Switching cross-chat reuse off bypasses shared checkpoints. It does not erase existing files.
 
 ## Build
+
+The build requires Git on PATH. CMake applies the 9050 changes in `entry/src/main/cpp/qwen4_kirin.patch` in the build directory. The external checkout remains clean. The overlay includes direct mHC-to-GDN input staging, paired gate projections, tiled PLE convolution, single-row MoE output placement and targeted wakeups for expert reads. The 9050 uses the 96-row NPU threshold. Short CPU prompts retain the decode expert memory budget.
 
 Initialize the pinned `llama.cpp-omni` submodule as described in the repository README. Use DevEco Studio with the HarmonyOS arm64 SDK, HiAI Foundation and CANNKit. Run the following from `MiniCPM-V-demo-HarmonyOS` before configuring CMake.
 

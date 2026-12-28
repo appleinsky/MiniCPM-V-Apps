@@ -162,6 +162,8 @@ export class LlamaEngine {
   isKirinNpuActive(): boolean { return this.kirinNpuActive; }
 
   private sharedPrefix: boolean = true;
+  // Applies to a new Qwen conversation, never to MiniCPM.
+  qwenLes2: boolean = false;
 
   sharedPrefixEnabled(): boolean { return this.sharedPrefix; }
 
@@ -669,7 +671,7 @@ export class LlamaEngine {
       this.readyForSystemPrompt = false;
       this.setState(LlamaState.ProcessingUserPrompt);
       const rc = this.kirinNpuActive
-        ? nativeEngine.mcpm47StreamUserPrompt(message, predictLength, onToken, onDone)
+        ? nativeEngine.mcpm47StreamUserPrompt(message, predictLength, onToken, onDone, this.qwenLes2)
         : nativeEngine.streamUserPrompt(message, predictLength, onToken, onDone);
       if (rc !== 0) {
         const err = new Error(`streamUserPrompt failed to start: ${rc}`);

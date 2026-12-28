@@ -147,7 +147,7 @@ if(NOT EXISTS "${KIRIN_SRC}/src/ggml_qwen4_35b_bench.cpp")
 endif()
 include(qwen4_chat_engine.cmake)
 add_library(kirin_qwen4 OBJECT
-    ${KIRIN_SRC}/src/ggml-kirin-npu.cpp
+    ${Q4_BUILD}/ggml-kirin-npu.cpp
     ${KIRIN_SRC}/src/ggml-maleoon-gpu.cpp
     ${QWEN4_CHAT_SRC})
 target_include_directories(kirin_qwen4 PRIVATE
