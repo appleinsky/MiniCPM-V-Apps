@@ -162,6 +162,16 @@
     { "name": "toast_acoustic_file_missing", "value": "Acoustic model file not found. Please download first." },
     { "name": "toast_record_failed", "value": "Recording failed. Check microphone permission." },
     { "name": "toast_mic_permission_denied", "value": "Microphone permission is required to record" },
+    { "name": "prefix_settings", "value": "Tap metrics for prefix settings" },
+    { "name": "prefix_title", "value": "Shared prefix cache" },
+    { "name": "prefix_enable", "value": "Enable" },
+    { "name": "prefix_disable", "value": "Disable" },
+    { "name": "prefix_qwen", "value": "New chats can reuse only matching system prompts. Current chat context stays active." },
+    { "name": "prefix_mini", "value": "Long text prompts can reuse an exact 512-token initial block in memory. Images bypass this cache. Disabling frees the snapshot and preserves current context." },
+    { "name": "hit_qwen", "value": "Hit measures MoE expert cache hits." },
+    { "name": "hit_mini", "value": "Hit measures DSpark proposal acceptance. A dash indicates no proposals." },
+    { "name": "ram_metric", "value": "RAM measures process RSS. Prefill counts only newly computed tokens." },
+    { "name": "prefix_save_failed", "value": "Could not save cache settings" },
     { "name": "toast_preset_load_failed", "value": "Failed to load preset audio" }
   ]
 }

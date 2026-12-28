@@ -44,6 +44,21 @@ const PREFS_NAME = 'model_prefs';
 const KEY_SELECTED_MODEL = 'selected_model_id';
 const KEY_IMAGE_MAX_SLICE = 'image_max_slice_nums';
 const KEY_ENABLE_THINKING = 'enable_thinking';
+const KEY_SHARED_PREFIX = 'kirin_shared_prefix';
+
+export class KirinTelemetry {
+  phase: string = 'idle';
+  mode: string = 'cold';
+  input: number = 0;
+  cached: number = 0;
+  computed: number = 0;
+  output: number = 0;
+  prefillMs: number = 0;
+  decodeTps: number = 0;
+  hit: number = -1;
+  acceptance: number = 0;
+  rss: number = 0;
+}
 
 // Slice cap bounds.  9 = MiniCPM-V upper bound (clip.cpp::get_best_grid).
 // Out-of-the-box we default to the upper bound so first-launch image
@@ -145,6 +160,30 @@ export class LlamaEngine {
   isVisionSupported(): boolean { return this.mmprojLoaded; }
 
   isKirinNpuActive(): boolean { return this.kirinNpuActive; }
+
+  private sharedPrefix: boolean = true;
+
+  sharedPrefixEnabled(): boolean { return this.sharedPrefix; }
+
+  async setSharedPrefix(on: boolean): Promise<void> {
+    if (!this.kirinNpuActive || this.state.name !== 'ModelReady') return;
+    nativeEngine.mcpm47SetPrefixCache(on);
+    this.sharedPrefix = on;
+    const p = await LlamaEngine.prefs(this.context);
+    await p.put(KEY_SHARED_PREFIX, on);
+    await p.flush();
+  }
+
+  getTelemetry(): KirinTelemetry {
+    if (this.kirinNpuActive) {
+      try {
+        return JSON.parse(nativeEngine.mcpm47GetTelemetry()) as KirinTelemetry;
+      } catch (_e) {
+        hilog.warn(DOMAIN, TAG, 'Telemetry unavailable');
+      }
+    }
+    return new KirinTelemetry();
+  }
 
   getNpuStats(details: boolean = false): string {
     if (!this.kirinNpuActive) return '';
@@ -329,6 +368,13 @@ export class LlamaEngine {
           this.readyForSystemPrompt = false;
           const thinking = await LlamaEngine.getEnableThinking(this.context);
           nativeEngine.mcpm47SetEnableThinking(thinking);
+          try {
+            const prefs = await LlamaEngine.prefs(this.context);
+            this.sharedPrefix = await prefs.get(KEY_SHARED_PREFIX, true) as boolean;
+          } catch (_err) {
+            this.sharedPrefix = false;
+          }
+          nativeEngine.mcpm47SetPrefixCache(this.sharedPrefix);
           hilog.info(DOMAIN, TAG, '%{public}s engine ready! stats=%{public}s', selectedModel.id,
                      nativeEngine.mcpm47GetLastStats());
           this.setState(LlamaState.ModelReady);

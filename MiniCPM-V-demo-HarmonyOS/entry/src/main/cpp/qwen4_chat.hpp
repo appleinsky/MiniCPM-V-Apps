@@ -1,6 +1,6 @@
 #pragma once
 #include "ggml_qwen4_phase3.h"
-#include "nlohmann/json.hpp"
+#include "kirin_metrics.hpp"
 #include <chrono>
 #include <functional>
 #include <string>
@@ -17,6 +17,7 @@ class Qwen4Chat {
         std::string answer;
         std::string stats;
         bool done = false;
+        KirinMetrics live;
     };
 
     static void event(const char * line, void * opaque) {
@@ -25,15 +26,37 @@ class Qwen4Chat {
         const auto e = nlohmann::json::parse(line, nullptr, false);
         if (!e.is_object()) return;
         const auto type = e.value("type", "");
+        auto & m = turn.live;
+        if (type == "prefill_progress" || type == "prefill_done" || type == "done" || type == "token") {
+            m.mode = e.value("prefixMode", m.mode);
+            m.cached = e.value("prefixCachedToks", m.cached);
+            m.input = e.value("seqLen", e.value("total", m.input));
+            if (type == "prefill_progress") {
+                m.phase = "prefill";
+                m.computed = std::max(0, e.value("done", 0) - m.cached);
+                m.prefillMs = e.value("elapsedMs", 0.0);
+            } else {
+                m.phase = type == "done" ? "done" : "decode";
+                m.prefillMs = e.value("ttftMs", m.prefillMs);
+                m.computed = e.value("prefillComputedToks", m.computed);
+                m.output = e.value("tokens", m.output);
+                m.decodeTps = e.value("decodeTps", m.decodeTps);
+                m.acceptance = e.value("accRate", m.acceptance);
+            }
+            if (type != "token" || m.output > 1) m.hit = e.value("cacheHitPct", m.hit);
+            m.publish();
+        }
         if (type == "token") {
             auto part = e.value("text", "");
             turn.answer += part;
             turn.emit(part);
         } else if (type == "done") {
             char summary[192];
-            snprintf(summary, sizeof(summary), "Pref %.1f t/s · Dec %.1f t/s · %.2fx | Input %d · Output %d · TTFT %.0f ms",
-                     e.value("prefillTps", 0.0), e.value("decodeTps", 0.0), e.value("accRate", 0.0),
-                     e.value("seqLen", 0), e.value("tokens", 0), e.value("ttftMs", 0.0));
+            // The upstream prefillTps includes cache hits. Report only new work.
+            snprintf(summary, sizeof(summary),
+                     "Prefill %.1f tok/s · Decode %.1f tok/s · %.2fx | Prefix %d/%d tok · %s | New %d tok · Output %d tok · TTFT %.0f ms",
+                     m.prefillMs > 0 ? 1000.0 * m.computed / m.prefillMs : 0.0, m.decodeTps, m.acceptance,
+                     m.cached, m.input, m.mode.c_str(), m.computed, m.output, m.prefillMs);
             turn.stats = summary;
             turn.done = e.value("ok", false);
         }
@@ -76,7 +99,7 @@ public:
             return rc;
         }
         file = path;
-        ggml_qwen4_phase3_set_system_prefix_cache(0);
+        // System checkpoint policy is applied from app preferences before the first turn.
         reset();
         return 0;
     }
@@ -89,9 +112,24 @@ public:
         Turn turn{emit};
         const int rc = ggml_qwen4_phase3_chat_stream_session(file.c_str(), input.c_str(), limit,
             thinking ? 1 : 0, 2, session.c_str(), event, &turn);
-        if (rc || !turn.done) return false;
+        if (rc || !turn.done) {
+            turn.live.phase = "stopped";
+            turn.live.publish();
+            return false;
+        }
         stats = turn.stats;
-        history.push_back(current + "\n<|im_start|>assistant\n" + content(turn.answer) + "<|im_end|>\n");
+        // Recreate the template seen by the tokenizer. The stream adds a
+        // display-only newline after each thought boundary, and omits both
+        // markers entirely when reasoning is off. Exact matching keeps live KV.
+        std::string recorded = content(turn.answer);
+        if (thinking) {
+            if (recorded.compare(0, 8, "<think>\n") == 0) recorded.erase(7, 1);
+            const auto close = recorded.find("</think>\n");
+            if (close != std::string::npos) recorded.erase(close + 8, 1);
+        } else {
+            recorded.insert(0, "<think></think>");
+        }
+        history.push_back(current + "\n<|im_start|>assistant\n" + recorded + "<|im_end|>\n");
         if (history.size() > 12) history.erase(history.begin());
         return true;
     }

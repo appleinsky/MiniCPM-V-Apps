@@ -38,6 +38,8 @@ extern napi_value Mcpm47SetEnableThinking(napi_env env, napi_callback_info info)
 extern napi_value Mcpm47FullReset(napi_env env, napi_callback_info info);
 extern napi_value Mcpm47CancelGeneration(napi_env env, napi_callback_info info);
 extern napi_value Mcpm47Unload(napi_env env, napi_callback_info info);
+extern napi_value Mcpm47SetPrefixCache(napi_env env, napi_callback_info info);
+extern napi_value Mcpm47GetTelemetry(napi_env env, napi_callback_info info);
 extern napi_value Mcpm47GetLastStats(napi_env env, napi_callback_info info);
 
 EXTERN_C_START
@@ -71,6 +73,8 @@ static napi_value RegisterModule(napi_env env, napi_value exports) {
         { "mcpm47FullReset",         nullptr, Mcpm47FullReset,         nullptr, nullptr, nullptr, napi_default, nullptr },
         { "mcpm47CancelGeneration",  nullptr, Mcpm47CancelGeneration,  nullptr, nullptr, nullptr, napi_default, nullptr },
         { "mcpm47Unload",            nullptr, Mcpm47Unload,            nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "mcpm47SetPrefixCache",      nullptr, Mcpm47SetPrefixCache,      nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "mcpm47GetTelemetry",      nullptr, Mcpm47GetTelemetry,      nullptr, nullptr, nullptr, napi_default, nullptr },
         { "mcpm47GetLastStats",      nullptr, Mcpm47GetLastStats,      nullptr, nullptr, nullptr, napi_default, nullptr },
     };
     napi_define_properties(env, exports, sizeof(desc) / sizeof(desc[0]), desc);

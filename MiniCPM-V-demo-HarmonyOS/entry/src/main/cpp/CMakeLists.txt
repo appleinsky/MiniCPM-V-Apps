@@ -145,10 +145,11 @@ set(KIRIN_SRC "${QWEN4_ROOT}/ggml-kirin-npu")
 if(NOT EXISTS "${KIRIN_SRC}/src/ggml_qwen4_35b_bench.cpp")
     message(FATAL_ERROR "Run python tools/prepare_qwen4.py in MiniCPM-V-demo-HarmonyOS before building")
 endif()
+include(qwen4_chat_engine.cmake)
 add_library(kirin_qwen4 OBJECT
     ${KIRIN_SRC}/src/ggml-kirin-npu.cpp
     ${KIRIN_SRC}/src/ggml-maleoon-gpu.cpp
-    ${KIRIN_SRC}/src/ggml_qwen4_35b_bench.cpp)
+    ${QWEN4_CHAT_SRC})
 target_include_directories(kirin_qwen4 PRIVATE
     ${KIRIN_SRC}/include ${KIRIN_SRC}/src ${LLAMA_SRC}/ggml/include
     ${LLAMA_SRC}/ggml/src ${LLAMA_SRC}/ggml/src/ggml-cpu)

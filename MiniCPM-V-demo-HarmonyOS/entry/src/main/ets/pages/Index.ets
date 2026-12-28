@@ -15,7 +15,7 @@ import hilog from '@ohos.hilog';
 import fs from '@ohos.file.fs';
 import resourceManager from '@ohos.resourceManager';
 
-import { LlamaEngine, DEFAULT_PREDICT_LENGTH, TokenStream } from '../engine/LlamaEngine';
+import { LlamaEngine, DEFAULT_PREDICT_LENGTH, TokenStream, KirinTelemetry } from '../engine/LlamaEngine';
 import { LlamaState, LlamaStateName } from '../engine/LlamaState';
 import { ChatMessage } from '../data/ChatMessage';
 import { ChatMessageList } from '../components/ChatMessageList';
@@ -67,7 +67,10 @@ struct Index {
   @State isModelReady: boolean = false;
   @State isVisionSupported: boolean = false;
   @State isKirinNpu: boolean = false;
-  @State npuStats: string = '';
+  @State metrics: KirinTelemetry = new KirinTelemetry();
+  @State sharedPrefix: boolean = true;
+  private metricsTimer: number = -1;
+  private pageVisible: boolean = true;
   @State isTextOnly: boolean = false;
   @State supportsThinking: boolean = false;
   @State enableThinking: boolean = false;
@@ -117,12 +120,20 @@ struct Index {
   }
 
   aboutToDisappear(): void {
+    this.stopMetrics();
     if (this.engine) {
       this.engine.removeListener(this.engineListener);
     }
   }
 
+  onPageHide(): void {
+    this.pageVisible = false;
+    this.stopMetrics();
+  }
+
   onPageShow(): void {
+    this.pageVisible = true;
+    if (this.isKirinNpu) this.updateMetrics();
     // Detect locale change (e.g. user switched language in ModelManager)
     // and force statusText to re-resolve from resources.
     const currentLocale = LocaleManager.currentLanguageSync();
@@ -148,6 +159,12 @@ struct Index {
 
   private onEngineState(state: LlamaState): void {
     this.stateName = state.name;
+    if (state.name === 'LoadingModel' || state.name === 'UnloadingModel' || state.name === 'Error') {
+      this.isKirinNpu = false;
+      this.metrics = new KirinTelemetry();
+    }
+    this.stopMetrics();
+    if (state.name === 'Generating' && this.isKirinNpu) this.updateMetrics();
     switch (state.name) {
       case 'Initialized':
         this.isModelReady = false;
@@ -161,7 +178,8 @@ struct Index {
         const wasVision = this.isVisionSupported;
         this.isVisionSupported = !!this.engine && this.engine.isVisionSupported();
         this.isKirinNpu = !!this.engine && this.engine.isKirinNpuActive();
-        this.npuStats = this.engine ? this.engine.getNpuStats() : '';
+        this.sharedPrefix = this.engine ? this.engine.sharedPrefixEnabled() : true;
+        if (this.isKirinNpu) this.updateMetrics();
         const selected = LlamaEngine.getSelectedModel(getContext(this));
         this.isTextOnly = selected.isTextOnly;
         this.supportsThinking = selected.supportsThinking;
@@ -292,6 +310,7 @@ struct Index {
     if (!this.engine) return;
     try {
       await this.engine.clearContext();
+      if (this.isKirinNpu) this.updateMetrics();
       // No default system prompt: aligned with iOS opt-r1.
       this.messageList.clear();
       this.messageList.push(ChatMessage.welcome());
@@ -579,12 +598,136 @@ struct Index {
   build() {
     Column() {
       this.AppBar();
+      if (this.isKirinNpu) {
+        this.MetricStrip();
+      }
       this.ChatList();
       this.InputBar();
     }
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.surface'));
+  }
+
+  private stopMetrics(): void {
+    if (this.metricsTimer !== -1) clearInterval(this.metricsTimer);
+    this.metricsTimer = -1;
+  }
+
+  private updateMetrics(): void {
+    if (!this.engine || !this.pageVisible || !this.isKirinNpu) return;
+    this.metrics = this.engine.getTelemetry();
+    // During a turn, sample counters independently of streamed text. At rest
+    // mapped pages can still be reclaimed, so refresh only changed RSS values.
+    if (this.metricsTimer !== -1) return;
+    const running = this.stateName === 'Generating';
+    if (!running && this.stateName !== 'ModelReady') return;
+    this.metricsTimer = setInterval(() => {
+      if (!this.engine) return;
+      const next = this.engine.getTelemetry();
+      if (running || next.rss !== this.metrics.rss) this.metrics = next;
+    }, running ? 200 : 3000);
+  }
+
+  private metricStatus(): string {
+    const m = this.metrics;
+    if (this.stateName !== 'Generating' && this.stateName !== 'ModelReady') return this.statusText();
+    if (m.phase === 'idle') return this.statusText() + ' · ' + this.str('prefix_settings');
+    if (m.phase === 'prefill') {
+      return 'Prefill · ' + (m.input > 0 ? (m.cached + m.computed) + '/' + m.input + ' tok · ' + m.mode : '…');
+    }
+    const label = this.stateName === 'Generating' ? 'Decode' : this.statusText();
+    return label + ' · ' + m.output + ' tok · ' + m.mode +
+      (m.acceptance > 0 ? ' · ' + m.acceptance.toFixed(2) + '×' : '');
+  }
+
+  private showPrefix(): void {
+    if (!this.engine || this.stateName !== 'ModelReady') return;
+    const m = this.metrics;
+    const lines: string[] = [
+      this.str(this.isTextOnly ? 'prefix_qwen' : 'prefix_mini'),
+      'Prefix  ' + m.cached + '/' + m.input + ' tok · ' + m.mode,
+      'Prefill  ' + m.computed + ' tok / ' + m.prefillMs.toFixed(1) + ' ms',
+      this.str(this.isTextOnly ? 'hit_qwen' : 'hit_mini'),
+      this.str('ram_metric')
+    ];
+    AlertDialog.show({
+      title: this.str('prefix_title') + ' · ' + (this.sharedPrefix ? 'ON' : 'OFF'),
+      message: lines.join('\n\n'),
+      primaryButton: { value: this.str('btn_cancel'), action: () => undefined },
+      secondaryButton: {
+        value: this.str(this.sharedPrefix ? 'prefix_disable' : 'prefix_enable'),
+        action: () => this.changePrefix()
+      }
+    });
+  }
+
+  private async changePrefix(): Promise<void> {
+    if (!this.engine || this.stateName !== 'ModelReady') return;
+    try {
+      await this.engine.setSharedPrefix(!this.sharedPrefix);
+      this.sharedPrefix = this.engine.sharedPrefixEnabled();
+      promptAction.showToast({ message: this.str('prefix_title') + (this.sharedPrefix ? ' ON' : ' OFF') });
+    } catch (err) {
+      this.sharedPrefix = this.engine.sharedPrefixEnabled();
+      promptAction.showToast({ message: this.str('prefix_save_failed') });
+    }
+  }
+
+  private metricValue(label: string): string {
+    const m = this.metrics;
+    switch (label) {
+      case 'Prefill': return m.prefillMs > 0 && m.computed > 0 ?
+        (m.computed * 1000 / m.prefillMs).toFixed(1) : '—';
+      case 'Decode': return m.output > 1 && m.decodeTps > 0 ? m.decodeTps.toFixed(1) : '—';
+      case 'Prefix': return m.input > 0 ? (100 * m.cached / m.input).toFixed(1) + '%' : '—';
+      case 'RAM': return m.rss > 0 ? (m.rss / 1024).toFixed(2) : '—';
+      case 'Hit': return m.hit >= 0 ? m.hit.toFixed(1) + '%' : '—';
+      default: return '—';
+    }
+  }
+
+  private metricUnit(label: string): string {
+    switch (label) {
+      case 'Prefix': return this.metrics.input > 0 ? this.metrics.cached + '/' + this.metrics.input :
+        (this.sharedPrefix ? 'ON' : 'OFF');
+      case 'RAM': return 'GiB RSS';
+      case 'Hit': return this.isTextOnly ? 'MoE' : 'DSpark';
+      default: return 'tok/s';
+    }
+  }
+
+  // Keep reads inside the Text builders. Computed arguments are passed by
+  // value in ArkUI and otherwise freeze at the first frame of the strip.
+  @Builder Metric(label: string) {
+    Column({ space: 2 }) {
+      Text(label)
+        .fontSize(11).fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.on_surface_variant'));
+      Text(this.metricValue(label))
+        .maxLines(1).minFontSize(11).maxFontSize(16).height(22)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(label === 'Prefix' && this.metrics.cached > 0 ? $r('app.color.primary') : $r('app.color.on_surface'));
+      Text(this.metricUnit(label))
+        .maxLines(1).minFontSize(8).maxFontSize(10).height(14)
+        .fontColor($r('app.color.on_surface_variant'));
+    }
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Center);
+  }
+
+  @Builder MetricStrip() {
+    Row() {
+      this.Metric('Prefill');
+      this.Metric('Decode');
+      this.Metric('Prefix');
+      this.Metric('RAM');
+      this.Metric('Hit');
+    }
+    .width('100%')
+    .padding({ top: 8, bottom: 8, left: 6, right: 6 })
+    .backgroundColor($r('app.color.surface_variant'))
+    .onClick(() => this.showPrefix());
   }
 
   @Builder AppBar() {
@@ -594,9 +737,7 @@ struct Index {
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.on_surface'));
-        Text(this.isKirinNpu && this.stateName === 'ModelReady' && this.npuStats.length > 0
-             ? this.npuStats
-             : this.statusText())
+        Text(this.isKirinNpu ? this.metricStatus() : this.statusText())
           .fontSize(11)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })

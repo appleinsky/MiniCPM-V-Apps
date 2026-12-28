@@ -166,12 +166,50 @@ public:
     std::vector<uint16_t> dfTapsH;
     std::vector<uint16_t> maskEmbedding;
 
+    // One RAM-only checkpoint. Long fresh text prefills skip all DSpark
+    // taps before their final 16 rows, so this boundary has dfSeen == 0.
+    // A GDN state without its convolution and all QSA K/V banks is invalid.
+    struct PrefixBlock {
+        static constexpr int rows = 512;
+        std::vector<int32_t> ids;
+        std::vector<uint8_t> state, conv, k[kBanks], v[kBanks];
+
+        static void save(std::vector<uint8_t> & dst, const IonTensor & src) {
+            auto * p = static_cast<const uint8_t *>(src.ptr);
+            dst.assign(p, p + src.bytes);
+        }
+        void capture(Mcpm47V3Engine & e, const std::vector<int32_t> & tokens) {
+            if (e.totalSeen != rows || e.dfSeen != 0) return;
+            save(state, e.gdnStAll[e.gdnAllSlot]);
+            save(conv, e.gdnCvAll[e.gdnAllSlot]);
+            for (int i = 0; i < kBanks; ++i) {
+                save(k[i], e.qsaKvK[i]);
+                save(v[i], e.qsaKvV[i]);
+            }
+            ids.assign(tokens.begin(), tokens.begin() + rows);
+        }
+        bool restore(Mcpm47V3Engine & e, const std::vector<int32_t> & tokens) const {
+            if (e.totalSeen || e.dfSeen || ids.size() != rows || tokens.size() < rows ||
+                !std::equal(ids.begin(), ids.end(), tokens.begin())) return false;
+            memcpy(e.gdnStAll[0].ptr, state.data(), state.size());
+            memcpy(e.gdnCvAll[0].ptr, conv.data(), conv.size());
+            for (int i = 0; i < kBanks; ++i) {
+                memcpy(e.qsaKvK[i].ptr, k[i].data(), k[i].size());
+                memcpy(e.qsaKvV[i].ptr, v[i].data(), v[i].size());
+            }
+            e.gdnAllSlot = 0;
+            e.totalSeen = rows;
+            return true;
+        }
+    } prefix;
+
     ~Mcpm47V3Engine() { destroy(); }
 
     static bool isQsa(int L) { return ((L + 1) % 4) == 0; }
     static int  gdnIdxOf(int L) { return (L / 4) * 3 + (L % 4); }
 
     void destroy() {
+        prefix = PrefixBlock{};
         if (!initialized && totalIonBytes == 0 && embFd < 0 && markovW1Fd < 0) return;
         for (int b = 0; b < kBanks; ++b) {
             wBlock4x[b].freeTensor(); sBlock4x[b].freeTensor(); aBlock4x[b].freeTensor();
@@ -794,6 +832,7 @@ struct Mcpm47NpuState {
     int                  pendingVisToks = 0;
     double               lastVisMs = 0.0;
     bool                 enableThinking = false;
+    bool                 sharePrefix = true;
     bool                 lastTurnEndedWithEosInKv = false;
     int32_t              pendingTailTok = -1;
     std::mutex           statsMu;
@@ -843,6 +882,7 @@ struct LoadWork {
 static void Mcpm47LoadExecute(napi_env, void * data) {
     auto * w = static_cast<LoadWork *>(data);
     Mcpm47NpuState * st = ensureState();
+    KirinMetrics{}.publish();
     st->eng.destroy();
     st->tok.unload();
     st->pendingVisEmb.clear();
@@ -1259,10 +1299,18 @@ static void mcpm47StreamWorker(McpmStreamCtx * ctx) {
         const double cpu0 = eng.workerCpuMs();
         double tP0 = nowMs();
         const double gapMs = tP0 - eng.lastActivityMs;
-        // New conversations always compute the entire prompt. No cross-turn
-        // snapshot of the 512-token prefix (including the 9 MiB GDN state).
-        const bool fresh = eng.totalSeen == 0;
-        for (int off = 0; off < T; off += 512) {
+        const int prior = eng.totalSeen;
+        const bool fresh = prior == 0;
+        const bool eligible = g_mcpm->sharePrefix && fresh && numVisToks == 0 &&
+                              draftStart >= Mcpm47V3Engine::PrefixBlock::rows;
+        const int reused = eligible && eng.prefix.restore(eng, turnToks) ? eng.totalSeen : 0;
+        KirinMetrics live;
+        live.phase = "prefill";
+        live.mode = prior ? "live" : (reused ? "block_ram" : "cold");
+        live.input = prior + T;
+        live.cached = prior + reused;
+        live.publish();
+        for (int off = reused; off < T; off += 512) {
             int cur = std::min(512, T - off);
             bool isLast = (off + cur >= T);
             const uint16_t * embPtr = fullEmb.empty() ? nullptr : (fullEmb.data() + (size_t)off * kH);
@@ -1283,6 +1331,11 @@ static void mcpm47StreamWorker(McpmStreamCtx * ctx) {
                         (size_t)promptTail * 5120 * sizeof(uint16_t));
             }
             draftMs += nowMs() - tDraft;
+            if (eligible && off == 0 && eng.npuErrCnt == errorsBefore && !g_mcpmCancel.load())
+                eng.prefix.capture(eng, turnToks);
+            live.computed = off + cur - reused;
+            live.prefillMs = nowMs() - tP0;
+            live.publish();
         }
         double prefMs = nowMs() - tP0;
         const double cpu1 = eng.workerCpuMs();
@@ -1339,6 +1392,16 @@ static void mcpm47StreamWorker(McpmStreamCtx * ctx) {
         int rounds = 0;
         int pendingAppN = promptTail;
         double tD0 = nowMs();
+        live.phase = "decode";
+        live.prefillMs = prefMs;
+        auto publishDecode = [&](double elapsed) {
+            live.output = produced;
+            live.decodeTps = (produced > 1 && elapsed > 0.01) ? (produced - 1) * 1000.0 / elapsed : 0;
+            live.hit = dsProposed ? 100.0 * dsAccepted / dsProposed : -1.0;
+            live.acceptance = rounds ? (double)std::max(0, produced - 1) / rounds : 0;
+            live.publish();
+        };
+        publishDecode(0);
 
         if (!g_mcpmCancel.load() && !isEos(firstTok)) {
             history.push_back(firstTok);
@@ -1353,6 +1416,7 @@ static void mcpm47StreamWorker(McpmStreamCtx * ctx) {
             bool endedCleanly = false;
 
             while (produced < maxGen && !g_mcpmCancel.load()) {
+                publishDecode(nowMs() - tD0);
                 int avail = kMaxCtx - eng.totalSeen - 2;
                 if (avail <= 1) break;
 
@@ -1513,7 +1577,9 @@ static void mcpm47StreamWorker(McpmStreamCtx * ctx) {
 
         eng.lastActivityMs = nowMs();
         double decMs = eng.lastActivityMs - tD0;
-        const int computed = T;
+        live.phase = cancelled ? "stopped" : "done";
+        publishDecode(decMs);
+        const int computed = T - reused;
         double prefTps = (prefMs > 0.01) ? (computed * 1000.0 / prefMs) : 0.0;
         double decTps  = (decMs > 0.01 && produced > 1) ? ((produced - 1) * 1000.0 / decMs) : 0.0;
         double accX    = (rounds > 0) ? ((double)std::max(0, produced - 1) / (double)rounds) : 1.0;
@@ -1527,7 +1593,7 @@ static void mcpm47StreamWorker(McpmStreamCtx * ctx) {
             snprintf(buf, sizeof(buf), "%s %.0f t/s · Dec %.1f t/s (%.2fx) · RAM %.0fM | pp=%d/%.2f cached=%d df=%.2f tg=%d/%.2f lookup=%d/%d err=%d ds=%d/%d/%d"
                      " pp_ops=%.2f/%.2f/%.2f/%.2f tg_ops=%.2f/%.2f/%.2f/%.2f/%.2f/%.2f/%.2f verify=%d/%d/%d/%d/%d/%d embed=%.2f/%.2f cpu=%.2f gap=%.0f loops=%d",
                      "Pref", prefTps, decTps, accX, pssMiB + ionMiB,
-                     computed, prefMs, 0, draftMs, std::max(0, produced-1), decMs, lookupRounds, rounds, eng.npuErrCnt-errorsBefore, dsAccepted, dsProposed, dsRounds,
+                     computed, prefMs, live.cached, draftMs, std::max(0, produced-1), decMs, lookupRounds, rounds, eng.npuErrCnt-errorsBefore, dsAccepted, dsProposed, dsRounds,
                      prefillTiming.prefill, prefillTiming.blocks, prefillTiming.head, prefillTiming.append,
                      eng.ms.blocks, eng.ms.head, eng.ms.draft, eng.ms.draftHead, eng.ms.replay, eng.ms.append, eng.ms.markov,
                      verifyCalls, verifyRows, anchorChecks, replays, anchorHits, lostFullHits, prefillTiming.embed, eng.ms.embed, cpuMs, gapMs, loopCorrections);
@@ -1651,6 +1717,7 @@ napi_value Mcpm47StreamUserPrompt(napi_env env, napi_callback_info info) {
         return makeInt(env, 4);
     }
 
+    KirinMetrics{"prefill"}.publish();
     std::thread(mcpm47StreamWorker, ctx).detach();
     return makeInt(env, 0);
 }
@@ -1667,6 +1734,11 @@ napi_value Mcpm47SetEnableThinking(napi_env env, napi_callback_info info) {
 
 napi_value Mcpm47FullReset(napi_env env, napi_callback_info) {
     if (qwen.active()) qwen.reset();
+    KirinMetrics{}.publish();
+    if (g_mcpm) {
+        std::lock_guard<std::mutex> lk(g_mcpm->statsMu);
+        g_mcpm->lastStats.clear();
+    }
     if (g_mcpm && g_mcpm->eng.initialized) {
         g_mcpm->eng.resetState();
         g_mcpm->pendingVisEmb.clear();
@@ -1705,6 +1777,27 @@ napi_value Mcpm47Unload(napi_env env, napi_callback_info) {
         LOGi("[MCPM47] Unloaded Kirin 9050 NPU engine (all ION freed)");
     }
     return makeUndef(env);
+}
+
+napi_value Mcpm47SetPrefixCache(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value argv[1];
+    napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
+    bool on = true;
+    if (argc && napi_get_value_bool(env, argv[0], &on) == napi_ok && !g_mcpmStreamRunning.load()) {
+        auto * st = ensureState();
+        st->sharePrefix = on;
+        if (!on) st->eng.prefix = Mcpm47V3Engine::PrefixBlock{};
+        if (qwen.active()) ggml_qwen4_phase3_set_system_prefix_cache(on ? 1 : 0);
+    }
+    return makeUndef(env);
+}
+
+napi_value Mcpm47GetTelemetry(napi_env env, napi_callback_info) {
+    auto data = KirinMetrics::json();
+    napi_value out = nullptr;
+    napi_create_string_utf8(env, data.c_str(), data.size(), &out);
+    return out;
 }
 
 napi_value Mcpm47GetLastStats(napi_env env, napi_callback_info) {

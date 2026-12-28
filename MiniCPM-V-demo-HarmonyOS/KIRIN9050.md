@@ -1,6 +1,6 @@
 # Kirin 9050 on HarmonyOS
 
-[Download the signed v2.6 test HAP](https://kirin.obs.cn-north-305.tjaicc.com/MiniCPM/software/MiniCPM-V-demo-HarmonyOS-v2.6.hap) · [SHA-256](https://kirin.obs.cn-north-305.tjaicc.com/MiniCPM/software/SHA256SUMS.txt)
+[Download the signed v2.7 test HAP](https://kirin.obs.cn-north-305.tjaicc.com/MiniCPM/software/MiniCPM-V-demo-HarmonyOS-v2.7.hap) · [SHA-256](https://kirin.obs.cn-north-305.tjaicc.com/MiniCPM/software/SHA256SUMS.txt)
 
 The Release build uses a device-limited development profile. Other devices need a locally signed build. This client uses a single HAP. It does not need the Qwen4 host runtime HSP.
 
@@ -17,6 +17,25 @@ The Release build uses a device-limited development profile. Other devices need 
 | [Qwen4-35B-A3B](https://kirin.obs.cn-north-305.tjaicc.com/Qwen4-35B-A3B/kirin-model-gguf/Qwen4-35B-A3B-Kirin9050-Affine.gguf) | 24.91 GiB | Text chat, adaptive DFlash2, eight routed experts |
 
 Both models use hardware-specific GGUF v3 layouts. Generic llama.cpp loaders cannot run these packed tensors. The app stores each download under `files/models/<model-id>` and reads the GGUF directly. MiniCPM's six OMCs come from the HAP. Qwen4's operators come from its GGUF. Older installations with a complete set of MiniCPM binary weights retain a startup fallback. Download and load the GGUF in Model Manager to migrate.
+
+## Live chat metrics
+
+During generation, the chat header reads a native snapshot every 200 ms. It keeps the final values visible and refreshes process memory every three seconds while idle. The timer stops when the page is hidden. Tap the five metrics when the engine is ready to inspect counts and toggle cross-chat prefix reuse. Tap the status line below the title for timing details.
+
+| Label | Measurement |
+|---|---|
+| Prefill | Newly computed prompt tokens per second. Reused tokens are excluded from the numerator. |
+| Decode | Generated tokens after the first, per second. One-token answers show a dash. |
+| Prefix | Reused prompt tokens divided by total input tokens, including the chat template. |
+| RAM | Process resident set in GiB, including resident mapped pages. Accelerator allocations outside RSS are excluded. |
+| Hit | Qwen4 reports MoE expert cache hits. MiniCPM reports accepted DSpark proposals divided by all DSpark proposals. A dash means no measurement yet. |
+
+### Prefix reuse
+
+- In a conversation, `live` reuses the already processed history. New conversations start without that history. The cross-chat switch is on by default, persists across launches and applies to both Kirin models. Disabling it preserves the current conversation.
+- Qwen4 can restore matching **system** tokens from RAM (`sys_ram`) or disk (`sys_disk`) across conversations. User turns use a distinct session ID. The build adapts the pinned engine's system checkpoint threshold for the short reasoning header. Assistant history includes the tokenizer's exact thinking boundaries.
+- MiniCPM keeps one RAM checkpoint for a text-only first turn of at least 528 tokens. `block_ram` requires an exact match of all first 512 token IDs. The checkpoint includes the target Gated DeltaNet state, convolution history and QSA keys and values. The final 16 draft rows are processed afresh. Disabling the switch or unloading the model releases the block. Inputs containing images bypass it.
+- `cold` means no prefix matched. Switching cross-chat reuse off bypasses shared checkpoints. It does not erase existing files.
 
 ## Build
 

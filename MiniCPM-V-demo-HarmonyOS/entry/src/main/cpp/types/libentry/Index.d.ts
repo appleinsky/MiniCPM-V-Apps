@@ -83,4 +83,6 @@ export const mcpm47SetEnableThinking: (enable: boolean) => void;
 export const mcpm47FullReset: () => void;
 export const mcpm47CancelGeneration: () => void;
 export const mcpm47Unload: () => void;
+export const mcpm47SetPrefixCache: (enable: boolean) => void;
+export const mcpm47GetTelemetry: () => string;
 export const mcpm47GetLastStats: () => string;

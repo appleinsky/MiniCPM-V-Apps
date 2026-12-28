@@ -169,6 +169,16 @@
     { "name": "toast_acoustic_file_missing", "value": "声学模型文件未找到，请先下载" },
     { "name": "toast_record_failed", "value": "录音失败，请检查麦克风权限" },
     { "name": "toast_mic_permission_denied", "value": "需要麦克风权限才能录音" },
+    { "name": "prefix_settings", "value": "轻触指标设置前缀缓存" },
+    { "name": "prefix_title", "value": "跨会话前缀缓存" },
+    { "name": "prefix_enable", "value": "开启缓存" },
+    { "name": "prefix_disable", "value": "关闭缓存" },
+    { "name": "prefix_qwen", "value": "新会话仅复用匹配的系统提示。当前会话始终保留上下文。" },
+    { "name": "prefix_mini", "value": "长文本首轮可在内存复用前 512 个完全一致的 token。包含图片时跳过。关闭后释放该快照。当前对话上下文保留。" },
+    { "name": "hit_qwen", "value": "Hit 表示 MoE 专家缓存命中率。" },
+    { "name": "hit_mini", "value": "Hit 表示 DSpark 草稿接受率。无提议时显示横线。" },
+    { "name": "ram_metric", "value": "RAM 统计进程常驻内存。Prefill 只计新计算的 token。" },
+    { "name": "prefix_save_failed", "value": "无法保存缓存设置" },
     { "name": "toast_preset_load_failed", "value": "加载预设音频失败" }
   ]
 }
