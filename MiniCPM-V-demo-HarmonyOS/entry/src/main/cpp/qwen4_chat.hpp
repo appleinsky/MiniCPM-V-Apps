@@ -66,7 +66,7 @@ class Qwen4Chat {
                 const auto u = p.value("decUfs", nlohmann::json::object());
                 const auto f = p.value("prefTotal", nlohmann::json::object());
                 const int rounds = p.value("rounds", 0);
-                char timing[320];
+                char timing[448];
                 snprintf(timing, sizeof(timing),
                     " | Prefill · CPU MoE %.0f ms · I/O %.0f ms · Stage %.0f ms"
                     " | %d rounds · AR %d · Draft %.1f ms · Verify %.1f ms"
@@ -76,6 +76,53 @@ class Qwen4Chat {
                     p.value("verifyMsPerRd", 0.), d.value("io", 0.), d.value("moeCpu", 0.),
                     rounds ? u.value("coldReads", 0.) / rounds : 0.);
                 turn.stats += timing;
+                if (p.value("dfAttempts", 0) > 0) {
+                    const int accepted = p.value("dfAccepted", 0);
+                    snprintf(timing, sizeof(timing),
+                        " | DFlash2 · Accepted %d/%d · Anchor only %d · Suffix %d",
+                        accepted, p.value("dfVerified", 0), p.value("dfAnchorOnly", 0),
+                        e.value("suffixRounds", 0));
+                    turn.stats += timing;
+                    snprintf(timing, sizeof(timing),
+                        " | MoE · Prefill %d demand + %d prefetch · Decode %d/%d resident",
+                        f.value("coldReads", 0), f.value("prefReads", 0),
+                        u.value("cachedExp", 0), u.value("capExp", 0));
+                    turn.stats += timing;
+                    snprintf(timing, sizeof(timing),
+                        " | First hit %d/%d · Decode prefetch %d",
+                        p.value("dfFirstHits", 0), p.value("dfAttempts", 0) - p.value("dfAnchorOnly", 0),
+                        u.value("prefReads", 0));
+                    turn.stats += timing;
+                    const int sent = p.value("dfAttempts", 0) - p.value("dfAnchorOnly", 0);
+                    snprintf(timing, sizeof(timing),
+                        " | Later %d/%d · In %d · Alt %d/%d · Rows %d"
+                        " | Chunk %d · Read %.3f ms · Core %.2f · LM %.2f · DF %.2f/%.2f/%.2f",
+                        accepted - p.value("dfFirstHits", 0), p.value("dfVerified", 0) - sent,
+                        p.value("dfInSet", 0), p.value("dfGain", 0), p.value("dfLoss", 0), p.value("verifyRows", 0),
+                        e.value("prefillChunkSize", 0), u.value("avgPreadMs", 0.),
+                        d.value("hc", 0.) + d.value("prj", 0.) + d.value("gdn", 0.) + d.value("qsa", 0.),
+                        d.value("lm", 0.), d.value("df5L", 0.), d.value("dfLm", 0.), d.value("dfCb", 0.));
+                    turn.stats += timing;
+                    if (p.value("omokRounds", 0) > 0) {
+                        snprintf(timing, sizeof(timing), " | OMOK %d · Next %d · EOS %d · Gates %d · Q8 %d · LM jobs %d | Prefetch used %d · Slots moved %d | Cold ready %d/%d · Merged %d",
+                            p.value("omokRounds", 0), p.value("omokChains", 0), p.value("omokTail", 0),
+                            p.value("omokGates", 0), p.value("omokExports", 0), p.value("omokLm", 0),
+                            p.value("prefUsed", 0), p.value("moves", 0),
+                            p.value("earlyCold", 0), p.value("allCold", 0), p.value("joinedCold", 0));
+                        turn.stats += timing;
+                        snprintf(timing,sizeof(timing),
+                            " | Recall %d/%d · Pref HC %.0f · Prj %.0f · GDN %.0f · QSA %.0f · Rtr %.0f · Shared %.0f · Wait %.0f · Res %.0f · PLE %.0f · Head %.0f",
+                            p.value("dfBaseSet",0),p.value("dfInSet",0),f.value("hc",0.),f.value("prj",0.),
+                            f.value("gdn",0.),f.value("qsa",0.),f.value("rtr",0.),f.value("sh",0.),
+                            f.value("moeNpuW",0.),f.value("res",0.),f.value("ple",0.),f.value("lm",0.));
+                        turn.stats += timing;
+                        snprintf(timing,sizeof(timing),
+                            " | Follow %d/%d · Cut %d/%d · Look %d (+%d/-%d)",
+                            p.value("laterOk",0),p.value("laterTry",0),p.value("unusedHit",0),
+                            p.value("unused",0),p.value("lookTry",0),p.value("lookGain",0),p.value("lookLoss",0));
+                        turn.stats += timing;
+                    }
+                }
             }
             turn.done = e.value("ok", false);
         }
@@ -108,7 +155,7 @@ public:
         setenv("LLAMA_LES2_FILTER_MIN", "6", 1);
         setenv("LLAMA_LES2_FILTER_KEEP_TOP", "2", 1);
         setenv("KIRIN_LES_MAX_READ", "2", 1);
-        setenv("KIRIN_LES_THREADS", "2", 1);
+        setenv("KIRIN_LES_THREADS", "4", 1);
         setenv("KIRIN_DEC_NPU_MOE", "1", 1);
         setenv("KIRIN_DEC_MOE_PERF", "2", 1);
         setenv("KIRIN_DEC_MOE_MIN_S", "8", 1);

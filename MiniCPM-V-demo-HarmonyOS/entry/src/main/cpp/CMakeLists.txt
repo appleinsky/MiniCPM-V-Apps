@@ -14,8 +14,8 @@ set(CMAKE_C_STANDARD_REQUIRED true)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED true)
 
-set(CMAKE_C_FLAGS   "${CMAKE_C_FLAGS}"   CACHE STRING "" FORCE)
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}" CACHE STRING "" FORCE)
+# The OHOS toolchain adds its flags to the cached inputs on every configure.
+# Saving those expanded flags back into the cache invalidates every native object.
 
 # OHOS_ARCH is provided by the ohos-ndk toolchain (e.g. "arm64-v8a", "x86_64").
 # We mirror the Android demo's per-arch defaults exactly.
