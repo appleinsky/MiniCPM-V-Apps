@@ -27,10 +27,11 @@ public:
     static constexpr int32_t kTokImgStart   = 248078; // <image>
     static constexpr int32_t kTokImgEnd     = 248079; // </image>
 
-    bool load(const std::string & path) {
+    bool load(const std::string & path, uint64_t offset = 0) {
         unload();
         FILE * f = fopen(path.c_str(), "rb");
         if (!f) return false;
+        if (offset && fseeko(f, offset, SEEK_SET)) { fclose(f); return false; }
         char magic[8];
         uint32_t hdr[4] = {};
         if (fread(magic, 1, 8, f) != 8 || memcmp(magic, "MCPMTOK1", 8) != 0 ||

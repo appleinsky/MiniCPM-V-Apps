@@ -135,3 +135,24 @@ set_target_properties(ggml-base     PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_
 set_target_properties(ggml-cpu      PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_LIBRARY_OUTPUT_DIRECTORY})
 set_target_properties(llama-common  PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_LIBRARY_OUTPUT_DIRECTORY})
 set_target_properties(mtmd          PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_LIBRARY_OUTPUT_DIRECTORY})
+
+# Pin the Kirin sources with tools/prepare_qwen4.py or supply an external checkout.
+set(QWEN4_ROOT "$ENV{QWEN4_ROOT}" CACHE PATH "Path to Qwen4_HarmonyOS")
+if(NOT QWEN4_ROOT)
+    set(QWEN4_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../../.kirin-qwen4")
+endif()
+set(KIRIN_SRC "${QWEN4_ROOT}/ggml-kirin-npu")
+if(NOT EXISTS "${KIRIN_SRC}/src/ggml_qwen4_35b_bench.cpp")
+    message(FATAL_ERROR "Run python tools/prepare_qwen4.py in MiniCPM-V-demo-HarmonyOS before building")
+endif()
+add_library(kirin_qwen4 OBJECT
+    ${KIRIN_SRC}/src/ggml-kirin-npu.cpp
+    ${KIRIN_SRC}/src/ggml-maleoon-gpu.cpp
+    ${KIRIN_SRC}/src/ggml_qwen4_35b_bench.cpp)
+target_include_directories(kirin_qwen4 PRIVATE
+    ${KIRIN_SRC}/include ${KIRIN_SRC}/src ${LLAMA_SRC}/ggml/include
+    ${LLAMA_SRC}/ggml/src ${LLAMA_SRC}/ggml/src/ggml-cpu)
+target_compile_definitions(kirin_qwen4 PRIVATE _GNU_SOURCE GGML_USE_CPU GGML_USE_LLAMAFILE KIRIN_NPU_USE_OH_NNRT)
+target_compile_options(kirin_qwen4 PRIVATE -O3 -fPIC -march=armv8.2-a+dotprod+fp16+i8mm)
+target_include_directories(entry PRIVATE ${KIRIN_SRC}/include)
+target_link_libraries(entry PRIVATE kirin_qwen4 ggml ggml-cpu ggml-base)

@@ -62,8 +62,12 @@ export class ModelInfo {
   readonly noExtraBufts: boolean;
   readonly isKirinNpu: boolean;
 
+  get isQwen4(): boolean { return this.id === 'qwen4-35b-a3b-npu'; }
+
+  get kirinBytes(): number { return this.isQwen4 ? 26748010496 : 1783324672; }
+
   get isTextOnly(): boolean {
-    return !this.isKirinNpu && !this.mmprojFileName && !this.acousticFileName;
+    return this.isQwen4 || (!this.isKirinNpu && !this.mmprojFileName && !this.acousticFileName);
   }
 
   /** True for models that run the OCR pipeline instead of plain chat. */
@@ -179,26 +183,15 @@ export const AVAILABLE_MODELS: ModelInfo[] = [
     'minicpm-v-4_7-1b-npu',
     'MiniCPM-V-4.7-1B (Kirin 9050 NPU)',
     'model_desc_v47_npu',
-    'mcpm47_v37_layers.bin',
-    'mcpm47_vision_s8.bin',
-    '',
-    null,
-    null,
-    'main',
-    'master',
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    0,
-    false,
-    true
+    'MiniCPM-V-4.7-1B-Kirin9050.gguf',
+    '', '', null, null, 'main', 'master', null, null, null, null, null, null, null, null, null, null, 0, false, true
+  ),
+  new ModelInfo(
+    'qwen4-35b-a3b-npu',
+    'Qwen4-35B-A3B (Kirin 9050 NPU)',
+    'model_desc_qwen4_npu',
+    'Qwen4-35B-A3B-Kirin9050-Affine.gguf',
+    '', '', null, null, 'main', 'master', null, null, null, null, null, null, null, null, null, null, 0, false, true
   ),
   new ModelInfo(
     'minicpm-v-4',

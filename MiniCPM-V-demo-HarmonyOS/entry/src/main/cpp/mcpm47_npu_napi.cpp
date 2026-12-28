@@ -10,7 +10,9 @@
 #include <qos/qos.h>
 #include "napi/native_api.h"
 #include "hilog_log.h"
+#include "qwen4_chat.hpp"
 #include "mcpm47_runtime.hpp"
+#include "mcpm47_gguf.hpp"
 #include "mcpm47_vision.hpp"
 #include "mcpm47_tokenizer.hpp"
 
@@ -109,6 +111,7 @@ public:
     size_t totalIonBytes = 0;
     bool initialized = false;
     std::string dataDir;
+    Mcpm47Banks banks;
 
     NnModelHandle mPrefBlock4x;
     NnModelHandle mBlock4x, mDspark5x, mGdnReplay18, mLmHead;
@@ -298,13 +301,13 @@ public:
         memset(decScratch.ptr,  0, 512);
 
         double tLoad0 = nowMs();
-        int fd = open((dir + "/mcpm47_v37_layers.bin").c_str(), O_RDONLY);
+        int fd = open(banks.source(dir, "mcpm47_v37_layers.bin").c_str(), O_RDONLY);
         if (fd < 0) { LOGe("[MCPM47] Cannot open mcpm47_v37_layers.bin"); destroy(); return 4; }
         uint8_t hdr[64];
-        if (!preadAll(fd, hdr, 64, 0) || memcmp(hdr, "MCPM4737", 8) != 0) {
+        if (!preadAll(fd, hdr, 64, banks.layers) || memcmp(hdr, "MCPM4737", 8) != 0) {
             LOGe("[MCPM47] Bad magic in mcpm47_v37_layers.bin"); close(fd); destroy(); return 4;
         }
-        uint64_t off = 4096;
+        uint64_t off = banks.layers + 4096;
         std::vector<float> gnorm(4096);
         if (!preadAll(fd, gnorm.data(), 4096 * sizeof(float), off)) { close(fd); destroy(); return 4; }
         off += 4096 * sizeof(float);
@@ -337,24 +340,24 @@ public:
 
         // Untied checkpoint. Prefer the separately exported lm_head. Only older
         // deployments lack this file. A corrupt new export must fail closed.
-        int q2fd = open((dir + "/mcpm47_v3_output_w4.bin").c_str(), O_RDONLY);
-        if (q2fd < 0 && errno == ENOENT) {
+        int q2fd = open(banks.source(dir, "mcpm47_v3_output_w4.bin").c_str(), O_RDONLY);
+        if (q2fd < 0 && banks.path.empty() && errno == ENOENT) {
             LOGw("[MCPM47] Legacy W4 head, install mcpm47_v3_output_w4.bin");
             q2fd = open((dir + "/mcpm47_v3_lm_w4.bin").c_str(), O_RDONLY);
         }
         if (q2fd < 0) { LOGe("[MCPM47] Cannot open mcpm47_v3_lm_w4.bin"); destroy(); return 5; }
         uint32_t hdr2[2];
-        if (!preadAll(q2fd, hdr2, 8, 0) ||
+        if (!preadAll(q2fd, hdr2, 8, banks.head + 0) ||
             hdr2[0] != 248320u * 512u || hdr2[1] != 248320u ||
             hdr2[0] > wLmQ2.bytes || hdr2[1] > wLmSc.bytes / sizeof(float) ||
-            !preadAll(q2fd, wLmQ2.ptr, hdr2[0], 8) ||
-            !preadAll(q2fd, wLmSc.ptr, (size_t)hdr2[1] * sizeof(float), 8ULL + hdr2[0])) {
+            !preadAll(q2fd, wLmQ2.ptr, hdr2[0], banks.head + 8) ||
+            !preadAll(q2fd, wLmSc.ptr, (size_t)hdr2[1] * sizeof(float), banks.head + 8ULL + hdr2[0])) {
             LOGe("[MCPM47] Failed reading mcpm47_v3_lm_w4.bin"); close(q2fd); destroy(); return 5;
         }
         posix_fadvise(q2fd, 0, 0, POSIX_FADV_DONTNEED);
         close(q2fd);
 
-        embFd = open((dir + "/mcpm47_embed_fp16.bin").c_str(), O_RDONLY);
+        embFd = open(banks.source(dir, "mcpm47_embed_fp16.bin").c_str(), O_RDONLY);
         if (embFd < 0) { LOGe("[MCPM47] Cannot open mcpm47_embed_fp16.bin"); destroy(); return 6; }
 
         struct stat info{};
@@ -362,15 +365,15 @@ public:
             LOGe("[MCPM47] Truncated embedding table");
             destroy(); return 6;
         }
-        markovW1Fd = open((dir + "/mcpm47_markov_w1_fp16.bin").c_str(), O_RDONLY);
-        int mw2Fd  = open((dir + "/mcpm47_markov_w2_q4.bin").c_str(), O_RDONLY);
+        markovW1Fd = open(banks.source(dir, "mcpm47_markov_w1_fp16.bin").c_str(), O_RDONLY);
+        int mw2Fd  = open(banks.source(dir, "mcpm47_markov_w2_q4.bin").c_str(), O_RDONLY);
         if (markovW1Fd >= 0 && mw2Fd >= 0) {
             uint32_t mhdr[2] = {};
-            if (preadAll(mw2Fd, mhdr, 8, 0) && mhdr[0] == (uint32_t)kVocab && mhdr[1] == 256u) {
+            if (preadAll(mw2Fd, mhdr, 8, banks.markov2 + 0) && mhdr[0] == (uint32_t)kVocab && mhdr[1] == 256u) {
                 markovW2Q4.resize((size_t)kVocab * 128u);
                 markovW2Sc.resize((size_t)kVocab);
-                if (preadAll(mw2Fd, markovW2Q4.data(), markovW2Q4.size(), 8) &&
-                    preadAll(mw2Fd, markovW2Sc.data(), markovW2Sc.size() * 4, 8ULL + markovW2Q4.size())) {
+                if (preadAll(mw2Fd, markovW2Q4.data(), markovW2Q4.size(), banks.markov2 + 8) &&
+                    preadAll(mw2Fd, markovW2Sc.data(), markovW2Sc.size() * 4, banks.markov2 + 8ULL + markovW2Q4.size())) {
                     hasMarkov = true;
                 }
             }
@@ -407,7 +410,7 @@ public:
         constexpr size_t rowBytes = kH * sizeof(uint16_t);
         auto readRow = [&](int t) {
             const auto id = std::clamp(toks[t], 0, kVocab - 1);
-            return preadAll(embFd, dstH + (size_t)t * kH, rowBytes, uint64_t(id) * rowBytes);
+            return preadAll(embFd, dstH + (size_t)t * kH, rowBytes, banks.embedding + uint64_t(id) * rowBytes);
         };
         if (T <= 16 || T > kMaxCtx) {
             for (int t = 0; t < T; ++t) {
@@ -560,7 +563,7 @@ public:
         alignas(64) float    w1F[256];
         for (int t = 0; t < T; ++t) {
             int32_t pid = std::max(0, std::min(kVocab - 1, prev));
-            preadAll(markovW1Fd, w1H, sizeof(w1H), (uint64_t)pid * sizeof(w1H));
+            preadAll(markovW1Fd, w1H, sizeof(w1H), banks.markov1 + (uint64_t)pid * sizeof(w1H));
             fp16ToF32Vec(w1H, w1F, 256);
 
             float bestSc = -1e30f, second = -1e30f;
@@ -797,6 +800,7 @@ struct Mcpm47NpuState {
     std::string          lastStats;
 };
 
+static Qwen4Chat qwen;
 static Mcpm47NpuState * g_mcpm = nullptr;
 static std::atomic<bool> g_mcpmStreamRunning{false};
 static std::atomic<bool> g_mcpmCancel{false};
@@ -847,7 +851,21 @@ static void Mcpm47LoadExecute(napi_env, void * data) {
     st->pendingTailTok = -1;
 
     double t0 = nowMs();
-    if (!st->tok.load(w->modelDir + "/mcpm47_tok.bin")) {
+    qwen.unload();
+    if (w->modelDir.find("/qwen4-35b-a3b-npu/") != std::string::npos) {
+        w->rc = qwen.load(w->modelDir);
+        std::lock_guard<std::mutex> lock(st->statsMu);
+        st->lastStats = w->rc ? "Qwen4 init failed" : "Kirin 9050 · Qwen4 · DFlash2";
+        return;
+    }
+    auto & banks = st->eng.banks;
+    banks = Mcpm47Banks{};
+    if (w->modelDir.size() >= 5 && w->modelDir.compare(w->modelDir.size()-5, 5, ".gguf") == 0) {
+        if (!banks.inspect(w->modelDir)) { w->rc = 11; return; }
+        w->modelDir.resize(w->modelDir.find_last_of('/'));
+        LOGi("[MCPM47] GGUF validated, 7 banks, direct read");
+    }
+    if (!st->tok.load(banks.source(w->modelDir, "mcpm47_tok.bin"), banks.tokenizer)) {
         LOGe("[MCPM47] Failed to load tokenizer: %{public}s/mcpm47_tok.bin", w->modelDir.c_str());
         w->rc = 10;
         return;
@@ -902,7 +920,7 @@ static void Mcpm47VisExecute(napi_env, void * data) {
     std::vector<uint16_t> visEmb;
     int numVisToks = 0;
     double visMs = 0.0, peakVisIon = 0.0;
-    bool ok = encodeVisionRgbStreaming(g_mcpm->eng.devId, g_mcpm->eng.dataDir,
+    bool ok = encodeVisionRgbStreaming(g_mcpm->eng.devId, g_mcpm->eng.dataDir, g_mcpm->eng.banks,
                                        rgb, srcW, srcH, 24,
                                        visEmb, numVisToks, visMs, peakVisIon);
     stbi_image_free(rgb);
@@ -1124,7 +1142,19 @@ static void mcpm47StreamWorker(McpmStreamCtx * ctx) {
         napi_call_threadsafe_function(ctx->tsfnToken, evt, napi_tsfn_blocking);
     };
 
-    if (g_mcpm && g_mcpm->eng.initialized && g_mcpm->tok.isLoaded()) {
+    if (g_mcpm && qwen.active()) {
+        std::string stats;
+        bool ok = qwen.stream(ctx->prompt, ctx->maxTokens, g_mcpm->enableThinking, emitChunk, stats);
+        cancelled = g_mcpmCancel.load();
+        if (ok) {
+            std::lock_guard<std::mutex> lk(g_mcpm->statsMu);
+            g_mcpm->lastStats = stats;
+            LOGi("[Qwen4] %{public}s", stats.c_str());
+        } else if (!cancelled) {
+            LOGe("[Qwen4] stream failed");
+            emitChunk("Qwen4 inference failed");
+        }
+    } else if (g_mcpm && g_mcpm->eng.initialized && g_mcpm->tok.isLoaded()) {
         Mcpm47V3Engine & eng = g_mcpm->eng;
         CompactBpeTokenizer & tok = g_mcpm->tok;
 
@@ -1593,7 +1623,7 @@ napi_value Mcpm47StreamUserPrompt(napi_env env, napi_callback_info info) {
     napi_value argv[4];
     napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
     if (argc < 4) return makeInt(env, 1);
-    if (!g_mcpm || !g_mcpm->eng.initialized) return makeInt(env, 5);
+    if (!g_mcpm || (!qwen.active() && !g_mcpm->eng.initialized)) return makeInt(env, 5);
     if (g_mcpmStreamRunning.exchange(true)) return makeInt(env, 2);
     g_mcpmCancel.store(false);
 
@@ -1636,6 +1666,7 @@ napi_value Mcpm47SetEnableThinking(napi_env env, napi_callback_info info) {
 }
 
 napi_value Mcpm47FullReset(napi_env env, napi_callback_info) {
+    if (qwen.active()) qwen.reset();
     if (g_mcpm && g_mcpm->eng.initialized) {
         g_mcpm->eng.resetState();
         g_mcpm->pendingVisEmb.clear();
@@ -1649,14 +1680,17 @@ napi_value Mcpm47FullReset(napi_env env, napi_callback_info) {
 
 napi_value Mcpm47CancelGeneration(napi_env env, napi_callback_info) {
     g_mcpmCancel.store(true);
+    if (qwen.active()) ggml_qwen4_phase3_cancel();
     return makeUndef(env);
 }
 
 napi_value Mcpm47Unload(napi_env env, napi_callback_info) {
     g_mcpmCancel.store(true);
+    if (qwen.active()) ggml_qwen4_phase3_cancel();
     for (int i = 0; i < 200 && g_mcpmStreamRunning.load(); ++i) {
         usleep(10000);
     }
+    qwen.unload();
     if (g_mcpm) {
         g_mcpm->eng.destroy();
         g_mcpm->tok.unload();

@@ -100,7 +100,11 @@
     { "name": "thinking_in_progress", "value": "Thinking…" },
     { "name": "thinking_process", "value": "Thinking" },
 
-    { "name": "model_desc_v47_npu", "value": "Kirin 9050 NPU Accelerated · Multimodal VLM + DSpark Speculative Decode (1B · RAM≤700M)" },
+    { "name": "kirin_pause", "value": "Pause" },
+    { "name": "kirin_resume", "value": "Resume" },
+    { "name": "kirin_paused", "value": "Paused. Download progress saved." },
+    { "name": "model_desc_qwen4_npu", "value": "Kirin 9050 · Text chat · 24.91 GiB resumable download" },
+    { "name": "model_desc_v47_npu", "value": "Kirin 9050 · Vision and chat · DSpark · 1.66 GiB" },
     { "name": "model_desc_v4", "value": "Lightweight multimodal model with image understanding (4.1B)" },
     { "name": "model_desc_v46", "value": "Next-gen multimodal model with image understanding (1.2B)" },
     { "name": "model_desc_minicpm5", "value": "Lightweight text-only model (1B)" },

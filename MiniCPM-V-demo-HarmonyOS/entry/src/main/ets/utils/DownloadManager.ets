@@ -18,6 +18,7 @@
 // Streaming-md5 and the rest of the resume/cleanup logic match the Android
 // implementation byte-for-byte.
 
+import { downloadKirin } from './KirinDownload';
 import request from '@ohos.request';
 import http from '@ohos.net.http';
 import fs from '@ohos.file.fs';
@@ -74,14 +75,18 @@ async function getSelectedModelAsync(context: common.Context): Promise<ModelInfo
 export async function downloadModelsForSelected(
   context: common.Context,
   onProgress: ProgressListener,
+  selected?: ModelInfo,
 ): Promise<void> {
   const rm = context.resourceManager;
-  const model = await getSelectedModelAsync(context);
+  const model = selected ?? await getSelectedModelAsync(context);
   const dir = `${context.filesDir}/models/${model.id}`;
   if (!fs.accessSync(dir)) {
     fs.mkdirSync(dir, true);
   }
 
+  if (model.isKirinNpu) {
+    return downloadKirin(model, dir, onProgress);
+  }
   const ggufSources:   RaceSource[] = [];
   const mmprojSources: RaceSource[] = [];
   const acousticSources: RaceSource[] = [];

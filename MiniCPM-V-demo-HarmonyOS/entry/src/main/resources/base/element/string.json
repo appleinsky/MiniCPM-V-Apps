@@ -105,7 +105,11 @@
     { "name": "thinking_in_progress", "value": "思考中…" },
     { "name": "thinking_process", "value": "思考过程" },
 
-    { "name": "model_desc_v47_npu", "value": "Kirin 9050 NPU 定制加速 · 图文多模态 + DSpark 投机解码 (1B · RAM≤700M)" },
+    { "name": "kirin_pause", "value": "暂停" },
+    { "name": "kirin_resume", "value": "继续下载" },
+    { "name": "kirin_paused", "value": "已暂停，进度已保留" },
+    { "name": "model_desc_qwen4_npu", "value": "麒麟 9050 · 文本对话 · 在线下载 24.91 GiB · 支持断点续传" },
+    { "name": "model_desc_v47_npu", "value": "麒麟 9050 · 图文对话 · DSpark · 1.66 GiB" },
     { "name": "model_desc_v4", "value": "轻量级多模态模型，支持图文理解 (4.1B)" },
     { "name": "model_desc_v46", "value": "新一代多模态模型，支持图文理解 (1.2B)" },
     { "name": "model_desc_minicpm5", "value": "轻量级纯文本模型 (1B)" },

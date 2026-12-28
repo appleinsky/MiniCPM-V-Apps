@@ -135,7 +135,7 @@ struct VisLinearDesc {
 // Self-contained Streaming Vision Encoder from decoded RGB buffer [srcH, srcW, 3]:
 // Encodes image to [N_vis, 1024] FP16 and immediately destroys ALL Vision ION!
 static inline bool encodeVisionRgbStreaming(
-    size_t devId, const std::string & dataDir,
+    size_t devId, const std::string & dataDir, const Mcpm47Banks & banks,
     const uint8_t * rgb, int srcW, int srcH,
     int gridPatches, // e.g. 24 -> 336x336 -> 576 patches -> vit_merger 144 -> merger 36 visual tokens
     std::vector<uint16_t> & outVisEmbFp16, int & outNumVisToks, double & outMs, double & outPeakVisIonMiB)
@@ -146,16 +146,17 @@ static inline bool encodeVisionRgbStreaming(
     std::vector<float> imgChw;
     resizeRgbToChwNorm(rgb, srcW, srcH, imgH, imgW, imgChw);
 
-    int vfd = open((dataDir + "/mcpm47_vision_s8.bin").c_str(), O_RDONLY);
+    int vfd = open(banks.source(dataDir, "mcpm47_vision_s8.bin").c_str(), O_RDONLY);
     if (vfd < 0) return false;
     uint8_t magic[16];
-    if (!preadAll(vfd, magic, 16, 0) || memcmp(magic, "MCPM47V8", 8) != 0) {
+    if (!preadAll(vfd, magic, 16, banks.vision) || memcmp(magic, "MCPM47V8", 8) != 0) {
         close(vfd); return false;
     }
     uint64_t jlen = 0; memcpy(&jlen, magic + 8, 8);
+    if (jlen > (16u << 20)) { close(vfd); return false; }
     std::string jstr((size_t)jlen, '\0');
-    if (!preadAll(vfd, &jstr[0], (size_t)jlen, 16)) { close(vfd); return false; }
-    const uint64_t blobBase = ((16ULL + jlen + 4095ULL) / 4096ULL) * 4096ULL;
+    if (!preadAll(vfd, &jstr[0], (size_t)jlen, banks.vision + 16)) { close(vfd); return false; }
+    const uint64_t blobBase = banks.vision + ((16ULL + jlen + 4095ULL) / 4096ULL) * 4096ULL;
 
     JVal vman;
     { JParser jp{jstr.data(), 0, jstr.size()}; if (!jp.parse(vman)) { close(vfd); return false; } }

@@ -204,9 +204,15 @@ struct Index {
     let modelPath = LlamaEngine.modelPath(ctx);
     let mmprojPath = LlamaEngine.mmprojPath(ctx);
     if (selectedModel.isKirinNpu) {
-      if (!LlamaEngine.modelsExist(ctx)) {
+      if (!LlamaEngine.modelsExist(ctx)) modelPath = LlamaEngine.legacyMiniPath(ctx);
+      if (modelPath.length === 0) {
         hilog.warn(DOMAIN, TAG, 'Kirin 9050 NPU weights missing in models/%{public}s', selectedModel.id);
-        promptAction.showToast({ message: this.str('toast_model_not_found'), duration: 4000 });
+        // Large OBS transfers require an explicit tap in Model Manager.
+        setTimeout(() => {
+          router.pushUrl({ url: 'pages/ModelManager' }).catch(() => {
+            promptAction.showToast({ message: this.str('toast_model_not_found'), duration: 4000 });
+          });
+        }, 100);
         return;
       }
       try {
@@ -584,7 +590,7 @@ struct Index {
   @Builder AppBar() {
     Row() {
       Column() {
-        Text(this.isKirinNpu ? 'MiniCPM-V 4.7 NPU' : (this.isVisionSupported ? 'MiniCPM-V' : 'MiniCPM'))
+        Text(this.isKirinNpu ? (this.isTextOnly ? 'Qwen4 35B-A3B' : 'MiniCPM-V 4.7 NPU') : (this.isVisionSupported ? 'MiniCPM-V' : 'MiniCPM'))
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.on_surface'));
@@ -599,6 +605,11 @@ struct Index {
           .onClick(() => {
             if (!this.isKirinNpu || this.stateName !== 'ModelReady' || !this.engine) return;
             const fields = this.engine.getNpuStats(true).split(' | ');
+            if (this.isTextOnly) {
+              promptAction.showDialog({ title: 'Qwen4 35B-A3B', message: fields.join('\n'),
+                buttons: [{ text: 'OK', color: '#2468CB' }] }).catch(() => {});
+              return;
+            }
             if (fields.length !== 2) return;
             // Show only aggregate timings, never the prompt or generated text.
             const metrics = fields[1].split(' ');

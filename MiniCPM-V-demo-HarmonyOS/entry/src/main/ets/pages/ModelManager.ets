@@ -2,6 +2,8 @@
 // from the Android demo.
 
 import promptAction from '@ohos.promptAction';
+import window from '@ohos.window';
+import { pauseKirin } from '../utils/KirinDownload';
 import router from '@ohos.router';
 import fs from '@ohos.file.fs';
 import hilog from '@ohos.hilog';
@@ -30,6 +32,30 @@ struct ModelManager {
   @State selectedId: string = DEFAULT_MODEL.id;
   @State modelExists: boolean = false;
   @State downloading: boolean = false;
+  @State pausing: boolean = false;
+  @State partial: boolean = false;
+
+  private hasPartial(): boolean {
+    const m = findModelById(this.selectedId);
+    return m.isKirinNpu && fs.accessSync(LlamaEngine.modelPath(getContext(this)) + '.part');
+  }
+
+  onBackPress(): boolean {
+    return this.downloading;
+  }
+
+  private wasAwake: boolean = false;
+
+  private async keepAwake(enable: boolean): Promise<void> {
+    try {
+      const screen = await window.getLastWindow(getContext(this));
+      if (enable) this.wasAwake = screen.getWindowProperties().isKeepScreenOn;
+      if (!this.wasAwake) await screen.setWindowKeepScreenOn(enable);
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'keepScreenOn failed');
+    }
+  }
+
   @State downloadProgress: number = 0;
   @State loading: boolean = false;
   @State isModelReady: boolean = false;
@@ -53,6 +79,7 @@ struct ModelManager {
     const m = LlamaEngine.getSelectedModel(getContext(this));
     this.selectedId = m.id;
     this.modelExists = LlamaEngine.modelsExist(getContext(this));
+    this.partial = this.hasPartial();
     this.engine.addListener(this.engineListener);
     this.ttsEngine.addListener(this.ttsEngineListener);
     this.currentLang = LocaleManager.currentLanguageSync();
@@ -109,11 +136,13 @@ struct ModelManager {
   // ------------------------------------------------------------------
 
   private onSelectModel(modelId: string): void {
+    if (this.downloading || this.loading) return;
     this.selectedId = modelId;
     // setSelectedModel syncs cachedSelectedId immediately so the
     // following modelsExist() reads the *new* model, not the old one.
     LlamaEngine.setSelectedModel(getContext(this), modelId);
     this.modelExists = LlamaEngine.modelsExist(getContext(this));
+    this.partial = this.hasPartial();
     const m = findModelById(modelId);
     promptAction.showToast({ message: this.str('toast_model_selected').replace('%s', m.displayName), duration: 1500 });
     if (this.modelExists) {
@@ -126,7 +155,15 @@ struct ModelManager {
       promptAction.showToast({ message: this.str('toast_already_downloaded'), duration: 1500 });
       return;
     }
+    if (this.downloading) {
+      this.pausing = true;
+      pauseKirin();
+      return;
+    }
     this.downloading = true;
+    this.pausing = false;
+    const isKirin = findModelById(this.selectedId).isKirinNpu;
+    if (isKirin) await this.keepAwake(true);
     this.downloadProgress = 0;
     this.statusText = this.str('status_downloading');
     try {
@@ -138,6 +175,11 @@ struct ModelManager {
         }
       });
       this.modelExists = LlamaEngine.modelsExist(getContext(this));
+      this.partial = this.hasPartial();
+      if (isKirin && !this.modelExists) {
+        this.statusText = this.str('kirin_paused');
+        return;
+      }
       this.statusText = this.str('download_complete_status');
       promptAction.showToast({ message: this.str('download_complete_toast'), duration: 1500 });
     } catch (e) {
@@ -145,7 +187,10 @@ struct ModelManager {
       this.statusText = this.str('toast_download_failed').replace('%s', `${e}`);
       promptAction.showToast({ message: this.str('toast_download_failed').replace('%s', `${e}`), duration: 4000 });
     } finally {
+      if (isKirin) await this.keepAwake(false);
+      this.partial = this.hasPartial();
       this.downloading = false;
+      this.pausing = false;
     }
   }
 
@@ -249,6 +294,7 @@ struct ModelManager {
     try {
       const deleted = await deleteSelectedModelFiles(getContext(this));
       this.modelExists = LlamaEngine.modelsExist(getContext(this));
+    this.partial = this.hasPartial();
       if (deleted) {
         this.statusText = this.str('model_files_deleted');
         promptAction.showToast({ message: this.str('model_files_deleted'), duration: 1500 });
@@ -327,6 +373,7 @@ struct ModelManager {
       .backgroundColor($r('app.color.surface_variant'))
       .fontColor($r('app.color.on_surface'))
       .margin({ left: 12, right: 12 })
+      .enabled(!this.downloading)
       .onClick(() => router.back());
 
       Text($r('app.string.page_title_model'))
@@ -383,6 +430,7 @@ struct ModelManager {
         ListItem() {
           Row() {
             Radio({ value: m.id, group: 'model' })
+              .enabled(!this.loading && !this.downloading)
               .checked(this.selectedId === m.id)
               .onChange((checked: boolean) => {
                 if (checked) this.onSelectModel(m.id);
@@ -419,11 +467,14 @@ struct ModelManager {
 
   @Builder ActionBar() {
     Row({ space: 12 }) {
-      Button(this.modelExists ? this.str('btn_downloaded') : this.str('btn_download'))
+      Button(this.modelExists ? this.str('btn_downloaded') :
+        (this.downloading && findModelById(this.selectedId).isKirinNpu ? this.str('kirin_pause') :
+          (this.partial ? this.str('kirin_resume') : this.str('btn_download'))))
         .layoutWeight(1).height(44)
         .backgroundColor($r('app.color.surface_variant'))
         .fontColor($r('app.color.on_surface'))
-        .enabled(!this.modelExists && !this.downloading)
+        .enabled(!this.modelExists && !this.loading && !this.pausing &&
+          (!this.downloading || findModelById(this.selectedId).isKirinNpu))
         .onClick(() => this.onClickDownload());
 
       Button(this.loading ? this.str('status_loading') : (this.isModelReady ? this.str('btn_reload') : this.str('btn_load')))

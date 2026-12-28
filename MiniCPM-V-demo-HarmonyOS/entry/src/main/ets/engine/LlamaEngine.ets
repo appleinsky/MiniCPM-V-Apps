@@ -309,24 +309,27 @@ export class LlamaEngine {
       if (selectedModel.isKirinNpu || modelPath.endsWith('mcpm47_v37_layers.bin')) {
         const lastSlash = modelPath.lastIndexOf('/');
         const modelDir = lastSlash > 0 ? modelPath.substring(0, lastSlash) : LlamaEngine.modelDirFor(this.context, selectedModel);
-        hilog.info(DOMAIN, TAG, 'Loading MiniCPM-V-4.7-1B Kirin 9050 NPU engine from %{public}s', modelDir);
+        hilog.info(DOMAIN, TAG, 'Loading Kirin 9050 engine from %{public}s', modelPath);
         this.readyForSystemPrompt = false;
         this.setState(LlamaState.LoadingModel);
         try {
-          await this.ensureMcpm47OmcsExtracted(modelDir);
-          for (const f of MCPM47_WEIGHT_FILES) {
-            LlamaEngine.requireRegularFile(`${modelDir}/${f}`, f);
+          const packed = modelPath.endsWith('.gguf');
+          if (!selectedModel.isQwen4) await this.ensureMcpm47OmcsExtracted(modelDir);
+          if (packed) {
+            LlamaEngine.requireRegularFile(modelPath, selectedModel.ggufFileName);
+          } else {
+            for (const f of MCPM47_WEIGHT_FILES) LlamaEngine.requireRegularFile(modelDir + '/' + f, f);
           }
-          const nrc = await nativeEngine.mcpm47Load(modelDir);
+          const nrc = await nativeEngine.mcpm47Load(packed ? modelPath : modelDir);
           if (nrc !== 0) {
             throw new Error(`mcpm47Load failed (code: ${nrc})`);
           }
           this.kirinNpuActive = true;
-          this.mmprojLoaded = true;
+          this.mmprojLoaded = !selectedModel.isQwen4;
           this.readyForSystemPrompt = false;
           const thinking = await LlamaEngine.getEnableThinking(this.context);
           nativeEngine.mcpm47SetEnableThinking(thinking);
-          hilog.info(DOMAIN, TAG, 'MiniCPM-V-4.7-1B Kirin 9050 NPU engine ready! stats=%{public}s',
+          hilog.info(DOMAIN, TAG, '%{public}s engine ready! stats=%{public}s', selectedModel.id,
                      nativeEngine.mcpm47GetLastStats());
           this.setState(LlamaState.ModelReady);
           return;
@@ -714,7 +717,7 @@ export class LlamaEngine {
 
   static mmprojPath(context: common.Context): string {
     const m = LlamaEngine.getSelectedModel(context);
-    if (m.isTextOnly || m.isTts) return '';
+    if (m.isKirinNpu || m.isTextOnly || m.isTts) return '';
     return `${LlamaEngine.modelDirFor(context, m)}/${m.mmprojFileName}`;
   }
 
@@ -730,14 +733,21 @@ export class LlamaEngine {
     return `${LlamaEngine.modelDirFor(context, m)}/${m.layout.fileName}`;
   }
 
+  static legacyMiniPath(context: common.Context): string {
+    const model = LlamaEngine.getSelectedModel(context);
+    if (!model.isKirinNpu || model.isQwen4) return '';
+    const dir = LlamaEngine.modelDirFor(context, model);
+    for (const f of MCPM47_WEIGHT_FILES) {
+      if (!fs.accessSync(dir + '/' + f)) return '';
+    }
+    return dir + '/mcpm47_v37_layers.bin';
+  }
+
   static modelsExist(context: common.Context): boolean {
     const m = LlamaEngine.getSelectedModel(context);
     if (m.isKirinNpu) {
-      const dir = LlamaEngine.modelDirFor(context, m);
-      for (const f of MCPM47_WEIGHT_FILES) {
-        if (!fs.accessSync(`${dir}/${f}`)) return false;
-      }
-      return true;
+      const path = LlamaEngine.modelPath(context);
+      return fs.accessSync(path) && fs.statSync(path).size === m.kirinBytes;
     }
     if (!fs.accessSync(LlamaEngine.modelPath(context))) return false;
     if (m.isTts) {
@@ -1000,7 +1010,7 @@ export class LlamaEngine {
   // ------------------------------------------------------------------
 
   static downloadModels(context: common.Context, onProgress: ProgressListener): Promise<void> {
-    return downloadModelsForSelected(context, onProgress);
+    return downloadModelsForSelected(context, onProgress, LlamaEngine.getSelectedModel(context));
   }
 
   // ------------------------------------------------------------------
