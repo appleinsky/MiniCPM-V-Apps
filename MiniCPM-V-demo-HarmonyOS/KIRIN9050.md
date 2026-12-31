@@ -1,14 +1,16 @@
-# Kirin 9050 on HarmonyOS
+# Kirin 9035, X90 and 9050 on HarmonyOS
 
 [Download the signed v2.8 test HAP](https://kirin.obs.cn-north-305.tjaicc.com/MiniCPM/software/MiniCPM-V-demo-HarmonyOS-v2.8.hap) · [SHA-256](https://kirin.obs.cn-north-305.tjaicc.com/MiniCPM/software/SHA256SUMS.txt)
 
 The Release build uses a device-limited development profile. Other devices need a locally signed build. This client uses a single HAP. It does not need the Qwen4 host runtime HSP.
 
+[Kirin 9035 and X90 chat measurements and reproduction steps](benchmarks/kirin-chat.md) · [Top-8 and LES2 comparison, numeric retrieval and sustained load](benchmarks/kirin-pair.md) · [Long prefill, live reads and CPU tails](benchmarks/kirin-prefill-tail.md) · [Two-row Verify, live TTFT and LES2 stop checks](benchmarks/kirin-verify-live.md) · [X90 demand reads, 9035 long prefill and 80-turn load](benchmarks/kirin-demand-load.md) · [MoE offload, verification cost and screen-off scheduling](benchmarks/kirin-scheduling.md) · [CPU/NPU balance, post-document follow-ups and Top-8 replay](benchmarks/kirin-balance.md) · [Adaptive MoE, Verify reuse and follow-up stability](benchmarks/kirin-feedback.md) · [UFS contention, verification rounds and screen-off recovery](benchmarks/kirin-verify-load.md) · [Document follow-ups, Top-8 verification and arithmetic](benchmarks/kirin-reuse.md) · [Sustained load, verification rows and screen-off tests](benchmarks/kirin-window.md) · [Long MoE, draft acceptance and live routing](benchmarks/kirin-draft-load.md) · [Kirin 9035 and X90 sustained chats, arithmetic and screen-off recovery](benchmarks/kirin-sustained-chat.md)
+
 ## Kirin 9050 release measurements, 2026-12-29
 
 The HAP download above is the previously published build. Build this checkout in Release mode to test the changes below. The source uses the project's bundle configuration. Keep the existing app's signing identity and bundle ID for in-place upgrades.
 
-The standalone [engine notes](https://gitcode.com/appleinsky/Qwen4_HarmonyOS/blob/9b60b7e444e3439b855e9bdb09c12580bb08d629/docs/qwen4-kirin9050-release.md) and [per-prompt results](https://gitcode.com/appleinsky/Qwen4_HarmonyOS/blob/9b60b7e444e3439b855e9bdb09c12580bb08d629/docs/benchmarks/kirin9050-qwen4-release.csv) cover the same optimizations. For this app, use the base revision in `tools/prepare_qwen4.py`. Pointing `QWEN4_ROOT` at the optimized branch would apply the same changes twice.
+The standalone [engine notes](https://gitcode.com/appleinsky/Qwen4_HarmonyOS/blob/9b60b7e444e3439b855e9bdb09c12580bb08d629/docs/qwen4-kirin9050-release.md) and [per-prompt results](https://gitcode.com/appleinsky/Qwen4_HarmonyOS/blob/9b60b7e444e3439b855e9bdb09c12580bb08d629/docs/benchmarks/kirin9050-qwen4-release.csv) cover the same optimizations. These historical measurements predate the multi-device build. For the fused Qwen4 engine, use the revision in `tools/prepare_qwen4.py`.
 
 Qwen4-35B-A3B ran with Top-8 and adaptive DFlash2. Each prompt began in a fresh process with shared prefix reuse disabled and zero prefix hits. These measurements come from a signed release build on one phone. The earlier local build already included some engine optimizations. The comparison does not isolate the change since the previous Git commit.
 
@@ -76,7 +78,7 @@ During generation, the chat header reads a native snapshot every 200 ms. It keep
 
 ## Build
 
-The build requires Git on PATH. CMake applies the 9050 changes in `entry/src/main/cpp/qwen4_kirin.patch` in the build directory. The external checkout remains clean. The overlay includes direct mHC-to-GDN input staging, paired gate projections, tiled PLE convolution, single-row MoE output placement and targeted wakeups for expert reads. The 9050 uses the 96-row NPU threshold. Short CPU prompts retain the decode expert memory budget.
+The build uses the fused source tree for Qwen4. The original 9050 overlay is historical and must stay disabled. CMake generates a separate chat translation unit under the build directory to expose LES2 selection and progress, keep conversation checkpoints in RAM and share only system prompts on disk. The external engine checkout remains unchanged.
 
 Initialize the pinned `llama.cpp-omni` submodule as described in the repository README. Use DevEco Studio with the HarmonyOS arm64 SDK, HiAI Foundation and CANNKit. Run the following from `MiniCPM-V-demo-HarmonyOS` before configuring CMake.
 
@@ -84,7 +86,7 @@ Initialize the pinned `llama.cpp-omni` submodule as described in the repository 
 python tools/prepare_qwen4.py
 ```
 
-The script checks out the pinned [Qwen4 engine](https://gitcode.com/appleinsky/Qwen4_HarmonyOS/tree/9bcaff1d4431382473c60eaa2684d6461eebc083) in `.kirin-qwen4`. You can also set `QWEN4_ROOT` to an existing checkout of that revision before the first CMake configure. Use your own signing profile and build the entry module in Release mode. For upgrades, keep the installed bundle ID and signing identity.
+The script checks out the pinned [Qwen4 engine](https://gitcode.com/appleinsky/Qwen4_HarmonyOS/tree/369c69efab7d122b5e5f7ce9bacf594bc167c1c1) in `.kirin-qwen4`. You can also set `QWEN4_ROOT` to an existing checkout of that revision before the first CMake configure. Use your own signing profile and build the entry module in Release mode. For upgrades, keep the installed bundle ID and signing identity.
 
 ### Check the Qwen4 pipeline
 

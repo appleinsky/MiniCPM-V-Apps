@@ -34,7 +34,9 @@ export default class EntryAbility extends UIAbility {
       const id = prefs.getSync(KEY_SELECTED_MODEL, DEFAULT_MODEL_ID) as string;
       LlamaEngine.warmCache(id);
       const model = findModelById(id);
-      if (model.isTts) {
+      if (model.isOmni55) {
+        page = 'pages/Omni55Page';
+      } else if (model.isTts) {
         page = 'pages/TtsPage';
       } else if (model.isOcr) {
         page = 'pages/OcrPage';

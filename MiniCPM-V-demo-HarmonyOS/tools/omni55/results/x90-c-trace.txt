@@ -1,0 +1,38 @@
+start
+ready gpu=Maleoon 916B init=367.48
+unit=0 audio=96.977 mel=2.322 stage=17.890 quant=10.309 npu=55.863 unpack=2.144 attn=6.425 projector=3.281
+unit=1 audio=98.443 mel=2.330 stage=18.522 quant=10.056 npu=54.963 unpack=2.089 attn=8.449 projector=2.432
+unit=2 audio=99.630 mel=2.346 stage=18.355 quant=9.767 npu=53.859 unpack=2.021 attn=11.242 projector=2.337
+unit=3 audio=100.379 mel=2.405 stage=17.333 quant=10.207 npu=52.581 unpack=1.947 attn=13.900 projector=2.183
+unit=4 audio=105.885 mel=2.386 stage=18.290 quant=10.211 npu=54.908 unpack=2.088 attn=15.970 projector=2.275
+unit=5 audio=110.142 mel=2.355 stage=18.291 quant=10.383 npu=56.414 unpack=2.047 attn=18.600 projector=2.265
+unit=6 audio=113.881 mel=2.320 stage=18.685 quant=10.617 npu=56.982 unpack=2.108 attn=21.145 projector=2.281
+unit=7 audio=115.835 mel=2.253 stage=18.439 quant=10.409 npu=56.804 unpack=2.020 attn=23.863 projector=2.246
+unit=8 audio=150.798 mel=2.313 stage=18.965 quant=14.839 npu=58.550 unpack=2.059 attn=51.979 projector=2.380
+unit=9 audio=158.079 mel=2.313 stage=19.237 quant=15.202 npu=59.634 unpack=2.061 attn=57.433 projector=2.281
+unit=10 audio=156.972 mel=2.317 stage=18.021 quant=14.326 npu=54.757 unpack=1.986 attn=63.539 projector=2.306
+unit=11 audio=169.110 mel=2.308 stage=17.654 quant=14.942 npu=58.423 unpack=2.003 attn=71.666 projector=2.409
+unit=12 audio=174.942 mel=2.276 stage=18.472 quant=15.242 npu=56.099 unpack=2.035 attn=78.667 projector=2.296
+unit=13 audio=175.405 mel=2.262 stage=17.581 quant=14.902 npu=54.345 unpack=1.973 attn=82.285 projector=2.254
+unit=14 audio=171.982 mel=2.287 stage=16.814 quant=13.926 npu=52.495 unpack=1.937 attn=82.516 projector=2.134
+unit=15 audio=176.562 mel=2.261 stage=17.422 quant=13.686 npu=52.823 unpack=1.954 attn=86.388 projector=2.242
+unit=16 audio=180.139 mel=2.260 stage=16.803 quant=13.393 npu=52.805 unpack=1.940 attn=90.890 projector=2.191
+unit=17 audio=180.611 mel=2.277 stage=17.112 quant=12.870 npu=53.533 unpack=1.905 attn=90.873 projector=2.221
+unit=18 audio=180.958 mel=2.269 stage=16.925 quant=12.267 npu=52.760 unpack=1.917 attn=92.737 projector=2.118
+unit=19 audio=190.597 mel=2.256 stage=16.580 quant=12.852 npu=52.861 unpack=1.936 attn=102.083 projector=2.199
+unit=20 audio=194.410 mel=2.269 stage=16.896 quant=12.578 npu=53.422 unpack=1.906 attn=105.328 projector=2.201
+unit=21 audio=199.318 mel=2.281 stage=16.874 quant=12.650 npu=55.312 unpack=1.915 attn=108.232 projector=2.267
+unit=22 audio=239.673 mel=2.265 stage=17.043 quant=16.368 npu=56.082 unpack=1.930 attn=143.938 projector=2.375
+unit=23 audio=256.512 mel=2.285 stage=16.702 quant=17.879 npu=56.362 unpack=1.898 attn=159.318 projector=2.609
+unit=24 audio=270.808 mel=2.273 stage=18.723 quant=17.622 npu=61.189 unpack=1.961 attn=166.939 projector=2.337
+unit=25 audio=267.360 mel=2.320 stage=17.710 quant=17.080 npu=56.740 unpack=1.920 attn=169.583 projector=2.460
+unit=26 audio=274.829 mel=2.273 stage=18.528 quant=17.006 npu=59.640 unpack=1.940 attn=173.360 projector=2.289
+unit=27 audio=266.834 mel=2.279 stage=16.900 quant=16.023 npu=55.429 unpack=1.875 attn=172.312 projector=2.200
+unit=28 audio=264.521 mel=2.284 stage=17.045 quant=15.670 npu=55.553 unpack=1.924 attn=170.011 projector=2.275
+unit=29 audio=286.868 mel=2.266 stage=18.165 quant=16.267 npu=59.047 unpack=1.931 attn=187.142 projector=2.230
+unit=30 audio=123.099 mel=2.276 stage=21.532 quant=17.306 npu=63.810 unpack=2.429 attn=12.944 projector=2.939
+unit=31 audio=174.281 mel=5.622 stage=27.504 quant=20.520 npu=84.640 unpack=3.579 attn=27.926 projector=2.708
+unit=32 audio=193.915 mel=5.936 stage=28.790 quant=21.873 npu=87.597 unpack=3.790 attn=41.114 projector=2.785
+unit=33 audio=207.547 mel=5.770 stage=29.297 quant=22.011 npu=89.497 unpack=3.804 attn=52.289 projector=2.702
+unit=34 audio=205.580 mel=5.719 stage=29.273 quant=20.327 npu=87.138 unpack=3.579 attn=55.280 projector=2.677
+done

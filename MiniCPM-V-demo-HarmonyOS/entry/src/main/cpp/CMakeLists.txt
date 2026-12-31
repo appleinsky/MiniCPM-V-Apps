@@ -155,5 +155,45 @@ target_include_directories(kirin_qwen4 PRIVATE
     ${LLAMA_SRC}/ggml/src ${LLAMA_SRC}/ggml/src/ggml-cpu)
 target_compile_definitions(kirin_qwen4 PRIVATE _GNU_SOURCE GGML_USE_CPU GGML_USE_LLAMAFILE KIRIN_NPU_USE_OH_NNRT)
 target_compile_options(kirin_qwen4 PRIVATE -O3 -fPIC -march=armv8.2-a+dotprod+fp16+i8mm)
-target_include_directories(entry PRIVATE ${KIRIN_SRC}/include)
+target_include_directories(entry PRIVATE ${KIRIN_SRC}/include ${KIRIN_SRC}/src)
 target_link_libraries(entry PRIVATE kirin_qwen4 ggml ggml-cpu ggml-base)
+
+# Optional signed on-device numerical test, excluded from normal HAPs.
+option(KIRIN_PAIR_CHECK "Check two-row Q2 arithmetic on Qwen4 load" OFF)
+if(KIRIN_PAIR_CHECK)
+    target_include_directories(kirin_qwen4 BEFORE PRIVATE "${Q4_BUILD}")
+    target_sources(kirin_qwen4 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/test_kirin_pair_q2.cpp")
+    target_compile_definitions(entry PRIVATE KIRIN_PAIR_CHECK)
+endif()
+
+# MiniCPM-o 5.5 Full-Duplex Kirin NPU Streaming Engine (isolated libomni55.so, zero symbol conflict)
+set(O55_SRC_DIR "$ENV{O55_SRC}")
+if(NOT O55_SRC_DIR OR NOT EXISTS "${O55_SRC_DIR}/tools/omni/token2wav/causal-vocoder.cpp")
+    if(EXISTS "D:/kirin-o55/llama.cpp-omni-master/tools/omni/token2wav/causal-vocoder.cpp")
+        set(O55_SRC_DIR "D:/kirin-o55/llama.cpp-omni-master")
+    endif()
+endif()
+if(O55_SRC_DIR AND EXISTS "${O55_SRC_DIR}/tools/omni/token2wav/causal-vocoder.cpp")
+    set(O55_SUB_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/omni55/libomni55")
+    set(O55_SUB_BIN "${CMAKE_BINARY_DIR}/omni55-subbuild")
+    add_custom_target(omni55_engine ALL
+        COMMAND "${CMAKE_COMMAND}"
+            -S "${O55_SUB_SRC}"
+            -B "${O55_SUB_BIN}"
+            -G Ninja
+            "-DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
+            "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}"
+            "-DOHOS_SDK_NATIVE=${OHOS_SDK_NATIVE}"
+            "-DHMOS_SDK_NATIVE=${HMOS_SDK_NATIVE}"
+            "-DOHOS_ARCH=${OHOS_ARCH}"
+            "-DOHOS_PLATFORM=${OHOS_PLATFORM}"
+            "-DCMAKE_BUILD_TYPE=Release"
+            "-DO55_SRC=${O55_SRC_DIR}"
+            "-DQWEN4_ROOT=${QWEN4_ROOT}"
+            "-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=${CMAKE_LIBRARY_OUTPUT_DIRECTORY}"
+        COMMAND "${CMAKE_COMMAND}" --build "${O55_SUB_BIN}" --target entry --parallel
+        COMMENT "Building isolated MiniCPM-o 5.5 full-duplex engine (libomni55.so)"
+        USES_TERMINAL
+    )
+    message(STATUS "MiniCPM-o 5.5 full-duplex engine enabled (O55_SRC=${O55_SRC_DIR})")
+endif()

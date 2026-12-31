@@ -201,6 +201,13 @@ struct ModelManager {
     const ctx = getContext(this);
     const selectedModel = LlamaEngine.getSelectedModel(ctx);
 
+    // MiniCPM-o 5.5 Full-Duplex Streaming Voice page
+    if (selectedModel.isOmni55) {
+      this.loadingLock = false;
+      router.replaceUrl({ url: 'pages/Omni55Page' });
+      return;
+    }
+
     // TTS models (VoxCPM2): load both GGUF files via TtsEngine.
     if (selectedModel.isTts) {
       this.loadTtsModel();

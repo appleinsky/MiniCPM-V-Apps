@@ -1,0 +1,131 @@
+start
+ready gpu=Maleoon 935 init=608.78
+loading thinker experts=3
+model=1961.5
+prime=4641.3
+synth_init=1751.0
+io=0 requested_mib=1215.8 direct_mib=1215.8 calls=671 slow10=3
+frame=0 audio=111.70 prefill=972.18 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=1085.30 text=
+io=1 requested_mib=1662.2 direct_mib=1662.2 calls=917 slow10=5
+frame=1 audio=220.66 prefill=1138.12 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=2223.55 text=
+io=2 requested_mib=1722.6 direct_mib=1722.6 calls=951 slow10=7
+frame=2 audio=185.83 prefill=1187.01 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=3410.69 text=
+io=3 requested_mib=1754.0 direct_mib=1754.0 calls=969 slow10=4
+frame=3 audio=222.21 prefill=1213.70 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=4624.50 text=
+io=4 requested_mib=2501.2 direct_mib=2501.2 calls=1380 slow10=5
+frame=4 audio=266.08 prefill=1240.46 decode=547.58 listen=0 interrupt=0 final=0 tokens=2 at=6412.66 text=好的，
+talk=4 codes=3 ms=210.81
+io=5 requested_mib=2773.6 direct_mib=2773.6 calls=1533 slow10=5
+frame=5 audio=310.33 prefill=1252.23 decode=761.19 listen=0 interrupt=0 final=0 tokens=3 at=8426.21 text=已为你开启
+talk=5 codes=25 ms=854.45
+mel=5 frames=50 ms=2821.31
+synth=5 samples=24000 rms=0.055079 ms=974.47 at=13076.84
+io=6 requested_mib=2426.5 direct_mib=2426.5 calls=1340 slow10=1
+frame=6 audio=287.45 prefill=2320.82 decode=2386.15 listen=0 interrupt=0 final=0 tokens=2 at=13133.30 text=二十四楼
+talk=6 codes=25 ms=940.42
+mel=6 frames=50 ms=2747.46
+synth=6 samples=24000 rms=0.077025 ms=909.54 at=17731.11
+io=7 requested_mib=2684.5 direct_mib=2684.5 calls=1479 slow10=7
+frame=7 audio=333.03 prefill=2057.69 decode=2765.84 listen=0 interrupt=0 final=0 tokens=3 at=17956.96 text=到负二楼
+talk=7 codes=25 ms=1007.48
+mel=7 frames=50 ms=3293.86
+synth=7 samples=24000 rms=0.088622 ms=991.33 at=23250.07
+io=8 requested_mib=2937.1 direct_mib=2937.1 calls=1623 slow10=6
+frame=8 audio=354.77 prefill=2255.61 decode=3364.42 listen=0 interrupt=0 final=0 tokens=4 at=23577.14 text=的报站，
+talk=8 codes=25 ms=1028.98
+mel=8 frames=50 ms=3080.02
+synth=8 samples=24000 rms=0.106176 ms=960.22 at=28646.78
+io=9 requested_mib=2607.4 direct_mib=2607.4 calls=1438 slow10=4
+frame=9 audio=397.11 prefill=2041.38 decode=3133.56 listen=0 interrupt=0 final=0 tokens=3 at=28753.11 text=请留意电梯
+talk=9 codes=25 ms=1065.97
+mel=9 frames=50 ms=2803.28
+synth=9 samples=24000 rms=0.068868 ms=972.59 at=33595.23
+io=10 requested_mib=2639.4 direct_mib=2639.4 calls=1457 slow10=4
+frame=10 audio=390.75 prefill=1876.75 decode=3075.48 listen=0 interrupt=0 final=1 tokens=3 at=33705.46 text=门。
+talk=10 codes=24 ms=1096.44
+io=11 requested_mib=1698.3 direct_mib=1698.3 calls=939 slow10=7
+frame=11 audio=427.18 prefill=1839.80 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=35545.41 text=
+mel=10 frames=54 ms=3546.62
+io=12 requested_mib=1717.1 direct_mib=1717.1 calls=950 slow10=2
+frame=12 audio=406.19 prefill=3579.03 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=39124.57 text=
+synth=10 samples=29760 rms=0.065668 ms=1830.27 at=40179.07
+io=13 requested_mib=1821.0 direct_mib=1821.0 calls=1007 slow10=5
+frame=13 audio=432.51 prefill=1790.16 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=40914.86 text=
+io=14 requested_mib=2501.5 direct_mib=2501.5 calls=1382 slow10=5
+frame=14 audio=420.07 prefill=1334.37 decode=571.70 listen=0 interrupt=0 final=0 tokens=2 at=42821.06 text=好的，
+talk=14 codes=6 ms=431.73
+io=15 requested_mib=2642.5 direct_mib=2642.5 calls=1457 slow10=4
+frame=15 audio=486.16 prefill=1486.86 decode=762.04 listen=0 interrupt=0 final=0 tokens=3 at=45070.14 text=已为你切换
+talk=15 codes=25 ms=974.68
+mel=15 frames=50 ms=2791.29
+synth=15 samples=24000 rms=0.051225 ms=776.65 at=49613.04
+io=16 requested_mib=2558.3 direct_mib=2558.3 calls=1412 slow10=3
+frame=16 audio=502.38 prefill=2220.00 decode=2576.95 listen=0 interrupt=0 final=0 tokens=3 at=49867.21 text=为语音播报
+talk=16 codes=25 ms=1045.11
+mel=16 frames=50 ms=2690.81
+synth=16 samples=24000 rms=0.083838 ms=973.04 at=54576.47
+io=17 requested_mib=2339.5 direct_mib=2339.5 calls=1293 slow10=3
+frame=17 audio=398.52 prefill=2296.82 decode=2444.37 listen=0 interrupt=0 final=0 tokens=2 at=54608.53 text=模式。
+talk=17 codes=25 ms=1022.84
+mel=17 frames=50 ms=3019.61
+io=18 requested_mib=2137.5 direct_mib=2137.5 calls=1182 slow10=6
+frame=18 audio=537.22 prefill=2180.93 decode=2021.26 listen=0 interrupt=0 final=1 tokens=1 at=58810.87 text=
+talk=18 codes=3 ms=305.13
+synth=17 samples=24000 rms=0.096341 ms=2146.40 at=60797.95
+mel=18 frames=18 ms=3312.52
+synth=18 samples=12480 rms=0.044176 ms=761.38 at=63190.32
+io=19 requested_mib=1449.5 direct_mib=1449.5 calls=800 slow10=3
+frame=19 audio=482.41 prefill=4437.23 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=63248.25 text=
+io=20 requested_mib=1568.0 direct_mib=1568.0 calls=867 slow10=4
+frame=20 audio=527.66 prefill=1388.09 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=64636.47 text=
+io=21 requested_mib=1649.0 direct_mib=1649.0 calls=913 slow10=2
+frame=21 audio=486.90 prefill=1373.04 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=66009.63 text=
+io=22 requested_mib=1583.8 direct_mib=1583.8 calls=877 slow10=3
+frame=22 audio=691.18 prefill=1376.67 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=67386.43 text=
+io=23 requested_mib=1650.5 direct_mib=1650.5 calls=915 slow10=1
+frame=23 audio=491.67 prefill=1405.14 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=68791.70 text=
+io=24 requested_mib=1660.4 direct_mib=1660.4 calls=919 slow10=2
+frame=24 audio=475.71 prefill=1437.68 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=70229.59 text=
+io=25 requested_mib=1720.5 direct_mib=1720.5 calls=954 slow10=4
+frame=25 audio=482.21 prefill=1434.39 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=71664.12 text=
+io=26 requested_mib=1631.8 direct_mib=1631.8 calls=903 slow10=5
+frame=26 audio=499.74 prefill=1416.33 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=73080.58 text=
+io=27 requested_mib=1676.3 direct_mib=1676.3 calls=926 slow10=5
+frame=27 audio=488.67 prefill=1266.13 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=74346.84 text=
+io=28 requested_mib=1772.7 direct_mib=1772.7 calls=979 slow10=8
+frame=28 audio=508.24 prefill=1285.39 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=75632.35 text=
+io=29 requested_mib=2585.2 direct_mib=2585.2 calls=1422 slow10=5
+frame=29 audio=521.35 prefill=1252.01 decode=769.94 listen=0 interrupt=0 final=0 tokens=3 at=77654.41 text=你好呀，
+talk=29 codes=5 ms=309.51
+io=30 requested_mib=2488.3 direct_mib=2488.3 calls=1374 slow10=4
+frame=30 audio=202.70 prefill=1353.11 decode=783.94 listen=0 interrupt=0 final=0 tokens=3 at=79791.60 text=你刚才有
+talk=30 codes=25 ms=840.97
+mel=30 frames=50 ms=2741.02
+synth=30 samples=24000 rms=0.055963 ms=814.94 at=84188.84
+io=31 requested_mib=2702.1 direct_mib=2702.1 calls=1492 slow10=0
+frame=31 audio=230.09 prefill=2165.04 decode=2676.73 listen=0 interrupt=0 final=0 tokens=4 at=84633.54 text=问过我，但
+talk=31 codes=25 ms=904.01
+mel=31 frames=50 ms=2787.43
+synth=31 samples=24000 rms=0.082153 ms=943.79 at=89269.08
+io=32 requested_mib=2450.2 direct_mib=2450.2 calls=1353 slow10=2
+frame=32 audio=259.35 prefill=2036.84 decode=2725.06 listen=0 interrupt=0 final=0 tokens=3 at=89395.57 text=我没太明白
+talk=32 codes=25 ms=759.34
+mel=32 frames=50 ms=2565.03
+synth=32 samples=24000 rms=0.093517 ms=981.15 at=93701.40
+io=33 requested_mib=2692.2 direct_mib=2692.2 calls=1486 slow10=5
+frame=33 audio=341.31 prefill=2324.16 decode=2457.47 listen=0 interrupt=0 final=0 tokens=4 at=94177.35 text=你的意思呢。
+talk=33 codes=25 ms=857.63
+mel=33 frames=50 ms=2855.31
+synth=33 samples=24000 rms=0.096136 ms=952.49 at=98843.07
+io=34 requested_mib=2475.0 direct_mib=2475.0 calls=1366 slow10=3
+frame=34 audio=329.67 prefill=2125.27 decode=2709.61 listen=0 interrupt=0 final=0 tokens=3 at=99012.37 text=你是在问
+talk=34 codes=25 ms=825.07
+mel=34 frames=50 ms=2825.26
+synth=34 samples=24000 rms=0.055511 ms=932.77 at=103595.77
+io=35 requested_mib=2295.6 direct_mib=2295.6 calls=1269 slow10=3
+frame=35 audio=354.36 prefill=2356.16 decode=2291.76 listen=0 interrupt=0 final=0 tokens=2 at=103660.41 text=我刚才
+talk=35 codes=25 ms=472.85
+mel=35 frames=50 ms=792.88
+synth=35 samples=24000 rms=0.104391 ms=446.78 at=105373.21
+complete units=36 ms=105373.4 first_pcm=13076.7 samples=378240 input_rtf=2.9270 open_turn=1
+done

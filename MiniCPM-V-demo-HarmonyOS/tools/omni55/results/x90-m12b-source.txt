@@ -1,0 +1,5 @@
+start pid=7908
+waiting_for_arm
+cue_start=1296000
+render=1296000 cancelled=0 overlap=0 first_ms=19.85 last_ms=54044.45 underflow=0
+done

@@ -1,0 +1,60 @@
+start
+ready gpu=Maleoon 935 init=501.46
+loading thinker experts=2
+model=6466.7
+prime=10456.1
+synth_init=6019.2
+frame=0 audio=493.55 prefill=2481.10 decode=1208.50 listen=0 interrupt=0 final=0 tokens=2 at=4183.90 text=嗯，
+talk=0 codes=0 ms=143.12
+frame=1 audio=188.40 prefill=1879.86 decode=1115.24 listen=0 interrupt=0 final=0 tokens=4 at=7179.09 text=、嗯 ,
+talk=1 codes=25 ms=1571.95
+frame=2 audio=245.53 prefill=2056.98 decode=492.43 listen=0 interrupt=0 final=1 tokens=1 at=9728.59 text=
+talk=2 codes=24 ms=1718.38
+mel=2 frames=50 ms=8729.92
+synth=2 samples=24000 rms=0.086908 ms=3930.82 at=22640.21
+mel=2 frames=48 ms=7668.83
+synth=2 samples=26880 rms=0.102805 ms=1537.19 at=27915.51
+frame=3 audio=318.46 prefill=7006.34 decode=11250.47 listen=0 interrupt=0 final=0 tokens=2 at=27985.52 text=嗯，
+talk=3 codes=7 ms=692.92
+frame=4 audio=364.43 prefill=2187.41 decode=1418.83 listen=0 interrupt=0 final=0 tokens=4 at=31591.87 text=可以的， 在
+talk=4 codes=25 ms=1437.10
+mel=4 frames=50 ms=7018.26
+synth=4 samples=24000 rms=0.068351 ms=1281.55 at=41329.14
+frame=5 audio=375.51 prefill=4434.91 decode=6116.20 listen=0 interrupt=0 final=0 tokens=3 at=42143.12 text=你的那家
+talk=5 codes=25 ms=1754.00
+mel=5 frames=50 ms=7748.69
+synth=5 samples=24000 rms=0.065188 ms=1342.94 at=52989.25
+frame=6 audio=1345.61 prefill=3851.66 decode=7345.26 listen=0 interrupt=0 final=0 tokens=2 at=53340.17 text=人起的
+talk=6 codes=25 ms=1550.42
+mel=6 frames=50 ms=8505.21
+synth=6 samples=24000 rms=0.089720 ms=1463.11 at=64859.40
+frame=7 audio=830.52 prefill=3741.68 decode=8165.93 listen=0 interrupt=0 final=0 tokens=3 at=65247.92 text=美，我就
+talk=7 codes=25 ms=1696.19
+mel=7 frames=50 ms=7155.88
+synth=7 samples=24000 rms=0.086764 ms=1318.86 at=75419.31
+frame=8 audio=423.48 prefill=4065.97 decode=6527.24 listen=0 interrupt=0 final=0 tokens=2 at=75841.30 text=是写
+talk=8 codes=25 ms=1671.56
+mel=8 frames=50 ms=6927.93
+synth=8 samples=24000 rms=0.105982 ms=1505.85 at=85947.18
+frame=9 audio=1341.74 prefill=3460.17 decode=7364.04 listen=0 interrupt=0 final=0 tokens=3 at=86665.61 text=信，不
+talk=9 codes=25 ms=1854.59
+mel=9 frames=50 ms=7646.84
+frame=10 audio=945.51 prefill=2840.70 decode=7629.77 listen=0 interrupt=0 final=1 tokens=1 at=97136.25 text=
+synth=9 samples=24000 rms=0.101719 ms=1915.71 at=98083.16
+talk=10 codes=25 ms=1722.54
+mel=10 frames=50 ms=8159.42
+synth=10 samples=24000 rms=0.040790 ms=3562.46 at=110581.16
+mel=10 frames=14 ms=14724.23
+synth=10 samples=10560 rms=0.027695 ms=881.24 at=114464.67
+frame=11 audio=1068.89 prefill=6438.89 decode=11089.07 listen=0 interrupt=0 final=0 tokens=2 at=114664.32 text=嗯，
+talk=11 codes=7 ms=749.19
+frame=12 audio=978.58 prefill=2524.39 decode=534.44 listen=0 interrupt=0 final=0 tokens=1 at=117723.28 text=嗯
+talk=12 codes=25 ms=1418.92
+mel=12 frames=50 ms=7970.51
+frame=13 audio=1058.54 prefill=4148.65 decode=6047.84 listen=0 interrupt=0 final=0 tokens=1 at=127919.87 text=你
+synth=12 samples=24000 rms=0.133749 ms=1643.15 at=128756.38
+talk=13 codes=25 ms=1676.31
+mel=13 frames=50 ms=8346.38
+synth=13 samples=24000 rms=0.148065 ms=1693.25 at=139636.15
+frame=14 audio=1059.90 prefill=6574.97 decode=6173.86 listen=0 interrupt=0 final=0 tokens=3 at=140668.83 text=刚刚说，
+talk=14 codes=25 ms=1989.38

@@ -736,8 +736,10 @@ struct Index {
     Row() {
       Column() {
         Text(this.isKirinNpu ? (this.isTextOnly ? 'Qwen4 35B-A3B · ' + (this.qwenLes2 ? 'LES2' : 'Top-8') : 'MiniCPM-V 4.7 NPU') : (this.isVisionSupported ? 'MiniCPM-V' : 'MiniCPM'))
-          .fontSize(20)
+          .fontSize(18)
           .fontWeight(FontWeight.Bold)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
           .fontColor($r('app.color.on_surface'));
         Text(this.isKirinNpu ? this.metricStatus() : this.statusText())
           .fontSize(11)
@@ -817,6 +819,22 @@ struct Index {
         .backgroundColor(Color.Transparent)
         .onClick(() => { this.onClickImageSlice(); });
       }
+
+      // One-tap entry into MiniCPM-o 5.5 Full-Duplex Streaming Voice UI
+      Button('O5.5 全双工')
+        .fontSize(11)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#042F2E')
+        .backgroundColor('#34D399')
+        .height(30)
+        .padding({ left: 10, right: 10 })
+        .borderRadius(15)
+        .margin({ right: 6 })
+        .onClick(() => {
+          router.pushUrl({ url: 'pages/Omni55Page' }).catch((e: object) => {
+            hilog.error(DOMAIN, TAG, 'push Omni55Page failed: %{public}s', `${e}`);
+          });
+        });
 
       Button({ type: ButtonType.Circle, stateEffect: true }) {
         Image($r('app.media.ic_delete'))

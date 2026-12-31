@@ -1,0 +1,6 @@
+{
+  "name": "libomni55.so",
+  "types": "./Index.d.ts",
+  "version": "1.0.0",
+  "description": "Native full-duplex streaming engine for MiniCPM-o 5.5 on Kirin NPU (libomni55.so)"
+}

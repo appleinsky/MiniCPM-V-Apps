@@ -1,0 +1,120 @@
+start
+ready gpu=Maleoon 916B init=358.65
+unit=0 audio=98.912 mel=2.227 stage=18.457 quant=10.505 npu=56.744 unpack=2.074 attn=6.828 projector=3.269
+unit=1 audio=95.110 mel=2.314 stage=17.248 quant=10.316 npu=52.140 unpack=2.003 attn=9.093 projector=2.418
+unit=2 audio=94.236 mel=2.267 stage=16.162 quant=9.895 npu=50.273 unpack=1.902 attn=11.692 projector=2.227
+unit=3 audio=97.681 mel=2.318 stage=16.137 quant=9.988 npu=51.418 unpack=1.971 attn=13.836 projector=2.223
+unit=4 audio=103.150 mel=2.335 stage=16.731 quant=10.455 npu=52.704 unpack=2.067 attn=16.849 projector=2.206
+unit=5 audio=106.742 mel=2.347 stage=16.817 quant=10.755 npu=53.538 unpack=2.061 attn=19.232 projector=2.217
+unit=6 audio=106.663 mel=2.331 stage=16.235 quant=10.293 npu=52.010 unpack=1.951 attn=21.858 projector=2.209
+unit=7 audio=111.196 mel=2.285 stage=16.787 quant=10.575 npu=53.010 unpack=2.026 attn=24.529 projector=2.220
+unit=8 audio=111.476 mel=2.265 stage=16.096 quant=10.314 npu=51.966 unpack=1.939 attn=26.868 projector=2.216
+unit=9 audio=126.646 mel=2.387 stage=16.173 quant=13.824 npu=54.022 unpack=1.986 attn=36.192 projector=1.916
+unit=10 audio=129.135 mel=2.266 stage=16.557 quant=13.587 npu=53.262 unpack=1.960 attn=39.450 projector=1.961
+unit=11 audio=132.111 mel=2.299 stage=16.134 quant=13.532 npu=53.072 unpack=1.939 attn=43.126 projector=1.923
+unit=12 audio=142.199 mel=2.243 stage=16.716 quant=13.588 npu=56.192 unpack=2.029 attn=49.172 projector=1.996
+unit=13 audio=178.412 mel=2.250 stage=17.616 quant=14.788 npu=59.855 unpack=1.973 attn=79.907 projector=2.154
+unit=14 audio=173.144 mel=2.254 stage=16.713 quant=14.071 npu=53.343 unpack=1.983 attn=82.761 projector=2.085
+unit=15 audio=171.648 mel=2.240 stage=17.104 quant=13.093 npu=53.184 unpack=2.003 attn=82.010 projector=2.077
+unit=16 audio=168.836 mel=2.268 stage=16.958 quant=12.920 npu=53.418 unpack=1.921 attn=79.342 projector=2.047
+unit=17 audio=149.677 mel=2.258 stage=15.765 quant=13.303 npu=52.929 unpack=1.890 attn=61.491 projector=2.005
+unit=18 audio=152.677 mel=2.273 stage=15.574 quant=13.330 npu=51.864 unpack=1.852 attn=65.718 projector=2.019
+unit=19 audio=155.945 mel=2.242 stage=15.856 quant=13.266 npu=53.100 unpack=1.885 attn=67.578 projector=2.053
+unit=20 audio=156.930 mel=2.265 stage=15.575 quant=12.883 npu=51.904 unpack=1.876 attn=70.428 projector=2.071
+unit=21 audio=161.018 mel=2.239 stage=15.729 quant=13.193 npu=53.196 unpack=1.843 attn=72.835 projector=2.086
+unit=22 audio=161.079 mel=2.249 stage=15.694 quant=13.298 npu=52.873 unpack=1.919 attn=73.023 projector=2.076
+unit=23 audio=168.001 mel=2.269 stage=15.468 quant=12.860 npu=54.262 unpack=1.857 attn=79.217 projector=2.087
+unit=24 audio=173.966 mel=2.336 stage=16.183 quant=13.230 npu=55.857 unpack=1.946 attn=82.251 projector=2.242
+unit=25 audio=243.554 mel=2.266 stage=16.820 quant=15.724 npu=55.263 unpack=1.946 attn=149.510 projector=2.272
+unit=26 audio=256.095 mel=2.242 stage=17.403 quant=18.210 npu=57.971 unpack=2.003 attn=156.147 projector=2.309
+unit=27 audio=216.101 mel=2.267 stage=16.977 quant=14.633 npu=56.784 unpack=2.003 attn=121.300 projector=2.054
+unit=28 audio=176.568 mel=2.237 stage=15.617 quant=12.814 npu=53.288 unpack=1.877 attn=88.715 projector=2.116
+unit=29 audio=172.932 mel=2.241 stage=15.391 quant=12.589 npu=53.371 unpack=1.832 attn=85.525 projector=2.069
+unit=30 audio=94.419 mel=2.274 stage=16.552 quant=13.415 npu=50.550 unpack=1.934 attn=7.673 projector=2.058
+unit=31 audio=97.702 mel=2.287 stage=16.435 quant=13.126 npu=50.911 unpack=1.958 attn=10.962 projector=2.059
+unit=32 audio=99.783 mel=2.274 stage=16.253 quant=13.334 npu=50.102 unpack=1.941 attn=13.842 projector=2.155
+unit=33 audio=104.173 mel=2.283 stage=16.169 quant=13.638 npu=51.288 unpack=1.925 attn=16.869 projector=2.153
+unit=34 audio=109.199 mel=2.240 stage=16.489 quant=13.921 npu=52.456 unpack=1.988 attn=20.094 projector=2.146
+talker ready elapsed=70.5
+talker=0 codes=25 elapsed=301.395
+talker=1 codes=25 elapsed=310.580
+talker=2 codes=25 elapsed=321.094
+talker=3 codes=25 elapsed=330.071
+talker=4 codes=25 elapsed=421.098
+talker=5 codes=25 elapsed=450.698
+talker=6 codes=25 elapsed=370.402
+talker=7 codes=25 elapsed=373.891
+talker=8 codes=25 elapsed=380.875
+talker=9 codes=25 elapsed=555.680
+talker=10 codes=25 elapsed=509.376
+talker=11 codes=25 elapsed=423.480
+talker=12 codes=25 elapsed=434.459
+talker=13 codes=25 elapsed=444.115
+talker=14 codes=25 elapsed=453.710
+talker=15 codes=25 elapsed=549.155
+talker=16 codes=25 elapsed=631.702
+talker=17 codes=25 elapsed=486.804
+talker=18 codes=25 elapsed=496.645
+talker=19 codes=25 elapsed=728.075
+talker=20 codes=25 elapsed=631.549
+talker=21 codes=25 elapsed=529.407
+talker=22 codes=25 elapsed=697.554
+talker=23 codes=25 elapsed=629.887
+talker=24 codes=25 elapsed=562.030
+talker=25 codes=25 elapsed=574.861
+talker=26 codes=25 elapsed=581.590
+vocoder ready elapsed=1214.6
+flow=566 linear=322.3 pack=92.9 mel=771.9
+window=0 pcm=24000 voc=510.025 at=1282.151 rms=0.001133 sr=24000
+flow=570 linear=375.7 pack=0.0 mel=865.9
+window=1 pcm=24000 voc=556.524 at=2194.593 rms=0.000415 sr=24000
+flow=570 linear=348.9 pack=0.0 mel=908.1
+window=2 pcm=24000 voc=522.005 at=3068.260 rms=0.000036 sr=24000
+flow=570 linear=361.1 pack=0.0 mel=879.0
+window=3 pcm=24000 voc=541.272 at=3966.612 rms=0.000014 sr=24000
+flow=570 linear=360.7 pack=0.0 mel=881.1
+window=4 pcm=24000 voc=511.588 at=4818.082 rms=0.000009 sr=24000
+flow=570 linear=366.0 pack=0.0 mel=861.9
+window=5 pcm=24000 voc=548.210 at=5716.702 rms=0.000011 sr=24000
+flow=570 linear=367.1 pack=0.0 mel=926.8
+window=6 pcm=24000 voc=504.987 at=6600.331 rms=0.000013 sr=24000
+flow=570 linear=349.3 pack=0.0 mel=864.0
+window=7 pcm=24000 voc=523.361 at=7482.817 rms=0.000014 sr=24000
+flow=570 linear=361.3 pack=0.0 mel=879.5
+window=8 pcm=24000 voc=503.821 at=8342.853 rms=0.000013 sr=24000
+flow=570 linear=358.3 pack=0.0 mel=849.9
+window=9 pcm=24000 voc=527.133 at=9216.161 rms=0.000013 sr=24000
+flow=570 linear=367.0 pack=0.0 mel=885.8
+window=10 pcm=24000 voc=528.806 at=10103.665 rms=0.000013 sr=24000
+flow=570 linear=353.4 pack=0.0 mel=860.4
+window=11 pcm=24000 voc=507.160 at=10942.506 rms=0.000014 sr=24000
+flow=570 linear=361.5 pack=0.0 mel=842.8
+window=12 pcm=24000 voc=514.576 at=11792.822 rms=0.000013 sr=24000
+flow=570 linear=373.8 pack=0.0 mel=891.2
+window=13 pcm=24000 voc=507.124 at=12676.635 rms=0.000014 sr=24000
+flow=570 linear=345.4 pack=0.0 mel=829.0
+window=14 pcm=24000 voc=512.266 at=13510.829 rms=0.000013 sr=24000
+flow=570 linear=346.5 pack=0.0 mel=862.6
+window=15 pcm=24000 voc=499.387 at=14360.597 rms=0.000014 sr=24000
+flow=570 linear=358.8 pack=0.0 mel=864.0
+window=16 pcm=24000 voc=521.623 at=15246.879 rms=0.000014 sr=24000
+flow=570 linear=351.8 pack=0.0 mel=850.0
+window=17 pcm=24000 voc=500.219 at=16075.501 rms=0.000013 sr=24000
+flow=570 linear=353.2 pack=0.0 mel=827.7
+window=18 pcm=24000 voc=516.506 at=16919.522 rms=0.000013 sr=24000
+flow=570 linear=371.5 pack=0.0 mel=893.9
+window=19 pcm=24000 voc=534.007 at=17830.997 rms=0.000013 sr=24000
+flow=570 linear=360.8 pack=0.0 mel=909.1
+window=20 pcm=24000 voc=509.509 at=18715.657 rms=0.000013 sr=24000
+flow=570 linear=354.2 pack=0.0 mel=849.0
+window=21 pcm=24000 voc=498.337 at=19553.560 rms=0.000014 sr=24000
+flow=570 linear=354.7 pack=0.0 mel=813.5
+window=22 pcm=24000 voc=508.980 at=20377.775 rms=0.000014 sr=24000
+flow=570 linear=367.0 pack=0.0 mel=853.4
+window=23 pcm=24000 voc=509.547 at=21231.809 rms=0.000013 sr=24000
+flow=570 linear=353.9 pack=0.0 mel=848.8
+window=24 pcm=24000 voc=544.614 at=22115.740 rms=0.000013 sr=24000
+flow=570 linear=363.5 pack=0.0 mel=901.2
+window=25 pcm=24000 voc=319.427 at=22791.786 rms=0.000013 sr=24000
+t2w_wall=22794.603 samples=624000 rtf=0.87672
+done

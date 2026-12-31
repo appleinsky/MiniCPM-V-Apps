@@ -37,6 +37,10 @@
 
 using namespace mcpm47;
 
+#ifdef KIRIN_PAIR_CHECK
+extern int kirin_check_pair_q2();
+#endif
+
 namespace {
 
 constexpr int kH         = 1024;
@@ -893,9 +897,20 @@ static void Mcpm47LoadExecute(napi_env, void * data) {
     double t0 = nowMs();
     qwen.unload();
     if (w->modelDir.find("/qwen4-35b-a3b-npu/") != std::string::npos) {
+#ifdef KIRIN_PAIR_CHECK
+        if (kirin_check_pair_q2() != 0) {
+            std::lock_guard<std::mutex> lock(st->statsMu);
+            st->lastStats = "Q2 comparison failed or I8MM unavailable";
+            w->rc = 1;
+            return;
+        }
+#endif
         w->rc = qwen.load(w->modelDir);
         std::lock_guard<std::mutex> lock(st->statsMu);
-        st->lastStats = w->rc ? "Qwen4 init failed" : "Kirin 9050 · Qwen4 · DFlash2";
+        st->lastStats = w->rc ? "Qwen4 init failed" : std::string(kirin_npu::kirinSocName()) + " · Qwen4 · DFlash2";
+#ifdef KIRIN_PAIR_CHECK
+        if (!w->rc) st->lastStats += " · Q2 check passed";
+#endif
         return;
     }
     auto & banks = st->eng.banks;
@@ -1003,28 +1018,31 @@ struct McpmTokEvt {
 
 struct McpmStreamCtx {
     napi_threadsafe_function tsfnToken = nullptr;
-    napi_threadsafe_function tsfnDone  = nullptr;
+    napi_ref                 onDone = nullptr;
     std::string              prompt;
     int                      maxTokens = 512;
     bool                     les2 = false;
 };
 
-static void McpmTokJsCb(napi_env env, napi_value jsCb, void *, void * data) {
-    auto * evt = static_cast<McpmTokEvt *>(data);
-    if (env && jsCb && !evt->isDone) {
-        napi_value arg, undef;
-        napi_create_string_utf8(env, evt->text.c_str(), evt->text.size(), &arg);
-        napi_get_undefined(env, &undef);
-        napi_call_function(env, undef, jsCb, 1, &arg, nullptr);
-    }
-    delete evt;
+// Use one FIFO for text and completion. A separate TSFN can dispatch
+// completion first, particularly when the UI resumes from suspension.
+static void McpmStreamFinalize(napi_env env, void * data, void *) {
+    auto * ctx = static_cast<McpmStreamCtx *>(data);
+    if (env) napi_delete_reference(env, ctx->onDone);
+    delete ctx;
 }
 
-static void McpmDoneJsCb(napi_env env, napi_value jsCb, void *, void * data) {
+static void McpmTokJsCb(napi_env env, napi_value jsCb, void * context, void * data) {
     auto * evt = static_cast<McpmTokEvt *>(data);
     if (env && jsCb) {
         napi_value arg, undef;
-        napi_get_boolean(env, evt->cancelled, &arg);
+        if (evt->isDone) {
+            auto * ctx = static_cast<McpmStreamCtx *>(context);
+            napi_get_reference_value(env, ctx->onDone, &jsCb);
+            napi_get_boolean(env, evt->cancelled, &arg);
+        } else {
+            napi_create_string_utf8(env, evt->text.c_str(), evt->text.size(), &arg);
+        }
         napi_get_undefined(env, &undef);
         napi_call_function(env, undef, jsCb, 1, &arg, nullptr);
     }
@@ -1180,7 +1198,8 @@ static void mcpm47StreamWorker(McpmStreamCtx * ctx) {
         if (s.empty()) return;
         auto * evt = new McpmTokEvt();
         evt->text = s;
-        napi_call_threadsafe_function(ctx->tsfnToken, evt, napi_tsfn_blocking);
+        if (napi_call_threadsafe_function(ctx->tsfnToken, evt, napi_tsfn_blocking) != napi_ok)
+            delete evt;
     };
 
     if (g_mcpm && qwen.active()) {
@@ -1606,11 +1625,12 @@ static void mcpm47StreamWorker(McpmStreamCtx * ctx) {
     auto * doneEvt = new McpmTokEvt();
     doneEvt->isDone = true;
     doneEvt->cancelled = cancelled;
-    napi_call_threadsafe_function(ctx->tsfnDone, doneEvt, napi_tsfn_blocking);
-    napi_release_threadsafe_function(ctx->tsfnToken, napi_tsfn_release);
-    napi_release_threadsafe_function(ctx->tsfnDone,  napi_tsfn_release);
-    delete ctx;
+    // No model access after this point. The JS callback can synchronously
+    // start a new turn. Never clear a newer worker's busy flag on exit.
     g_mcpmStreamRunning.store(false);
+    if (napi_call_threadsafe_function(ctx->tsfnToken, doneEvt, napi_tsfn_blocking) != napi_ok)
+        delete doneEvt;
+    napi_release_threadsafe_function(ctx->tsfnToken, napi_tsfn_release);
 }
 
 } // namespace
@@ -1701,22 +1721,19 @@ napi_value Mcpm47StreamUserPrompt(napi_env env, napi_callback_info info) {
     ctx->maxTokens = maxTok;
     if (argc >= 5 && qwen.active()) napi_get_value_bool(env, argv[4], &ctx->les2);
 
-    napi_value nTok, nDone;
+    napi_value nTok;
     napi_create_string_utf8(env, "mcpm47StreamToken", NAPI_AUTO_LENGTH, &nTok);
-    napi_create_string_utf8(env, "mcpm47StreamDone",  NAPI_AUTO_LENGTH, &nDone);
-
-    if (napi_create_threadsafe_function(env, argv[2], nullptr, nTok, 0, 1, nullptr, nullptr, nullptr,
-                                        McpmTokJsCb, &ctx->tsfnToken) != napi_ok) {
-        delete ctx;
-        g_mcpmStreamRunning.store(false);
-        return makeInt(env, 3);
-    }
-    if (napi_create_threadsafe_function(env, argv[3], nullptr, nDone, 0, 1, nullptr, nullptr, nullptr,
-                                        McpmDoneJsCb, &ctx->tsfnDone) != napi_ok) {
-        napi_release_threadsafe_function(ctx->tsfnToken, napi_tsfn_release);
+    if (napi_create_reference(env, argv[3], 1, &ctx->onDone) != napi_ok) {
         delete ctx;
         g_mcpmStreamRunning.store(false);
         return makeInt(env, 4);
+    }
+    if (napi_create_threadsafe_function(env, argv[2], nullptr, nTok, 0, 1, ctx, McpmStreamFinalize, ctx,
+                                        McpmTokJsCb, &ctx->tsfnToken) != napi_ok) {
+        napi_delete_reference(env, ctx->onDone);
+        delete ctx;
+        g_mcpmStreamRunning.store(false);
+        return makeInt(env, 3);
     }
 
     KirinMetrics{"prefill"}.publish();

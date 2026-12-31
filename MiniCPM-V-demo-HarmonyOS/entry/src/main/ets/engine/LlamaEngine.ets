@@ -48,6 +48,7 @@ const KEY_SHARED_PREFIX = 'kirin_shared_prefix';
 
 export class KirinTelemetry {
   phase: string = 'idle';
+  profile: string = '';
   mode: string = 'cold';
   input: number = 0;
   cached: number = 0;
@@ -350,7 +351,7 @@ export class LlamaEngine {
       if (selectedModel.isKirinNpu || modelPath.endsWith('mcpm47_v37_layers.bin')) {
         const lastSlash = modelPath.lastIndexOf('/');
         const modelDir = lastSlash > 0 ? modelPath.substring(0, lastSlash) : LlamaEngine.modelDirFor(this.context, selectedModel);
-        hilog.info(DOMAIN, TAG, 'Loading Kirin 9050 engine from %{public}s', modelPath);
+        hilog.info(DOMAIN, TAG, 'Loading Kirin engine from %{public}s', modelPath);
         this.readyForSystemPrompt = false;
         this.setState(LlamaState.LoadingModel);
         try {
@@ -793,6 +794,9 @@ export class LlamaEngine {
 
   static modelsExist(context: common.Context): boolean {
     const m = LlamaEngine.getSelectedModel(context);
+    if (m.isOmni55) {
+      return fs.accessSync(`${context.filesDir}/o55/thinker.gguf`);
+    }
     if (m.isKirinNpu) {
       const path = LlamaEngine.modelPath(context);
       return fs.accessSync(path) && fs.statSync(path).size === m.kirinBytes;
@@ -1080,7 +1084,10 @@ export class LlamaEngine {
 // literals with methods, so we use an explicit class. Native callbacks
 // (`onToken` / `onDone` / `fail`) push tokens into the queue and wake any
 // pending `next()` waiter.
-type TokenWaiter = (v: TokenChunk) => void;
+interface TokenWaiter {
+  resolve: (v: TokenChunk) => void;
+  reject: (reason: Error) => void;
+}
 
 class StreamImpl implements TokenStream {
   private readonly isKirinNpu: boolean;
@@ -1135,18 +1142,25 @@ class StreamImpl implements TokenStream {
       const chunk: TokenChunk = { value: '', done: true };
       return Promise.resolve(chunk);
     }
-    return new Promise<TokenChunk>((res: TokenWaiter): void => { this.waiters.push(res); });
+    return new Promise<TokenChunk>((resolve, reject): void => {
+      this.waiters.push({ resolve, reject });
+    });
   }
 
   private drain(): void {
     while (this.waiters.length > 0 && (this.queue.length > 0 || this.finished)) {
-      const resolve: TokenWaiter = this.waiters.shift()!;
+      const waiter = this.waiters.shift()!;
+      // A native start failure also has to reject an already pending next().
+      if (this.error !== null) {
+        waiter.reject(this.error);
+        continue;
+      }
       if (this.queue.length > 0) {
         const chunk: TokenChunk = { value: this.queue.shift()!, done: false };
-        resolve(chunk);
+        waiter.resolve(chunk);
       } else {
         const chunk: TokenChunk = { value: '', done: true };
-        resolve(chunk);
+        waiter.resolve(chunk);
       }
     }
   }

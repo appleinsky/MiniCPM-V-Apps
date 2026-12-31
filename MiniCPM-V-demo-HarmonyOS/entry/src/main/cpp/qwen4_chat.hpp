@@ -1,17 +1,20 @@
 #pragma once
 #include "ggml_qwen4_phase3.h"
+#include "kirin_runtime_v2.hpp"
 #include "kirin_metrics.hpp"
+#include "kirin_output_format.hpp"
+#include "kirin_chat_policy.hpp"
 #include <chrono>
 #include <functional>
 #include <string>
 #include <vector>
 
-extern "C" void ggml_qwen4_app_set_les2(bool enabled);
+extern "C" void ggml_qwen4_app_set_route(bool les2, int digits);
 
 // Only the active model owns weights. ArkTS serializes load/reset/unload, while
 // cancel can be called from the UI during a streaming turn.
 class Qwen4Chat {
-    std::string file, session;
+    std::string file, session, topic;
     std::vector<std::string> history;
 
     struct Turn {
@@ -62,6 +65,8 @@ class Qwen4Chat {
             turn.stats = summary;
             if (e.contains("profile") && e["profile"].is_object()) {
                 const auto & p = e["profile"];
+                m.profile = p.dump();
+                m.publish();
                 const auto d = p.value("decPerRd", nlohmann::json::object());
                 const auto u = p.value("decUfs", nlohmann::json::object());
                 const auto f = p.value("prefTotal", nlohmann::json::object());
@@ -95,31 +100,25 @@ class Qwen4Chat {
                     turn.stats += timing;
                     const int sent = p.value("dfAttempts", 0) - p.value("dfAnchorOnly", 0);
                     snprintf(timing, sizeof(timing),
-                        " | Later %d/%d · In %d · Alt %d/%d · Rows %d"
+                        " | Later %d/%d · Rows %d"
                         " | Chunk %d · Read %.3f ms · Core %.2f · LM %.2f · DF %.2f/%.2f/%.2f",
                         accepted - p.value("dfFirstHits", 0), p.value("dfVerified", 0) - sent,
-                        p.value("dfInSet", 0), p.value("dfGain", 0), p.value("dfLoss", 0), p.value("verifyRows", 0),
+                        p.value("verifyRows", 0),
                         e.value("prefillChunkSize", 0), u.value("avgPreadMs", 0.),
                         d.value("hc", 0.) + d.value("prj", 0.) + d.value("gdn", 0.) + d.value("qsa", 0.),
                         d.value("lm", 0.), d.value("df5L", 0.), d.value("dfLm", 0.), d.value("dfCb", 0.));
                     turn.stats += timing;
                     if (p.value("omokRounds", 0) > 0) {
-                        snprintf(timing, sizeof(timing), " | OMOK %d · Next %d · EOS %d · Gates %d · Q8 %d · LM jobs %d | Prefetch used %d · Slots moved %d | Cold ready %d/%d · Merged %d",
+                        snprintf(timing, sizeof(timing), " | OMOK %d · Next %d · EOS %d · Gates %d · Q8 %d · LM jobs %d | Cold ready %d/%d · Merged %d",
                             p.value("omokRounds", 0), p.value("omokChains", 0), p.value("omokTail", 0),
                             p.value("omokGates", 0), p.value("omokExports", 0), p.value("omokLm", 0),
-                            p.value("prefUsed", 0), p.value("moves", 0),
                             p.value("earlyCold", 0), p.value("allCold", 0), p.value("joinedCold", 0));
                         turn.stats += timing;
                         snprintf(timing,sizeof(timing),
-                            " | Recall %d/%d · Pref HC %.0f · Prj %.0f · GDN %.0f · QSA %.0f · Rtr %.0f · Shared %.0f · Wait %.0f · Res %.0f · PLE %.0f · Head %.0f",
-                            p.value("dfBaseSet",0),p.value("dfInSet",0),f.value("hc",0.),f.value("prj",0.),
+                            " | Pref HC %.0f · Prj %.0f · GDN %.0f · QSA %.0f · Rtr %.0f · Shared %.0f · Wait %.0f · Res %.0f · PLE %.0f · Head %.0f",
+                            f.value("hc",0.),f.value("prj",0.),
                             f.value("gdn",0.),f.value("qsa",0.),f.value("rtr",0.),f.value("sh",0.),
                             f.value("moeNpuW",0.),f.value("res",0.),f.value("ple",0.),f.value("lm",0.));
-                        turn.stats += timing;
-                        snprintf(timing,sizeof(timing),
-                            " | Follow %d/%d · Cut %d/%d · Look %d (+%d/-%d)",
-                            p.value("laterOk",0),p.value("laterTry",0),p.value("unusedHit",0),
-                            p.value("unused",0),p.value("lookTry",0),p.value("lookGain",0),p.value("lookLoss",0));
                         turn.stats += timing;
                     }
                 }
@@ -142,33 +141,59 @@ public:
     void reset() {
         if (active()) ggml_qwen4_phase3_reset_session();
         history.clear();
+        topic.clear();
         session = "app-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     }
     void unload() {
         if (active()) ggml_qwen4_phase3_shutdown();
         file.clear();
         history.clear();
+        topic.clear();
     }
     int load(const std::string & path) {
-        // Keep Q8 mHC and the 12 GiB expert window. In fast mode retain
-        // both dominant experts and at least six of the eight during decode.
+        const auto & hw = kirin_npu::deviceProfile();
+        const bool sharedCpu = hw.aic == 1;
+        const bool tablet = kirin_npu::isKirinX90();
+        const int threads = hw.defaultThreads;
+        int slots = sharedCpu ? (tablet ? 96 : 94) : 80;
+        if (tablet || hw.liveReadLimit) {
+            // Add Q2 slots only with enough headroom for a long prefill.
+            // Keep the original budget when other apps already occupy memory.
+            if (FILE * mem = fopen("/proc/meminfo", "r")) {
+                char line[160];
+                int avail = 0;
+                while (fgets(line, sizeof(line), mem)) {
+                    if (sscanf(line, "MemAvailable: %d", &avail) == 1) break;
+                }
+                fclose(mem);
+                slots = tablet ? kirin_chat::tabletWindow(avail) : kirin_chat::phoneWindow(avail);
+            }
+        }
+        LOGi("[Qwen4] %{public}s, %{public}d threads, %{public}d slots", hw.name, threads, slots);
+        // Apply before init so the persistent workers see the same policy.
+        setenv("KIRIN_MHC_Q4", sharedCpu ? "1" : "0", 1);
         setenv("LLAMA_LES2_FILTER_MIN", "6", 1);
-        setenv("LLAMA_LES2_FILTER_KEEP_TOP", "2", 1);
-        setenv("KIRIN_LES_MAX_READ", "2", 1);
-        setenv("KIRIN_LES_THREADS", "4", 1);
-        setenv("KIRIN_DEC_NPU_MOE", "1", 1);
+        setenv("LLAMA_LES2_FILTER_KEEP_TOP", sharedCpu ? "3" : "2", 1);
+        setenv("KIRIN_LES_MAX_READ", tablet ? "1" : "2", 1);
+        setenv("KIRIN_LES_THREADS", sharedCpu ? "2" : "4", 1);
+        setenv("KIRIN_DEC_NPU_MOE", sharedCpu ? "0" : "1", 1);
         setenv("KIRIN_DEC_MOE_PERF", "2", 1);
         setenv("KIRIN_DEC_MOE_MIN_S", "8", 1);
         setenv("KIRIN_DEC_MOE_MIN_EXP", "4", 1);
         setenv("KIRIN_DEC_MOE_MAX_EXP", "8", 1);
         setenv("KIRIN_DEC_MOE_TIER0_ONLY", "1", 1);
-        setenv("KIRIN_DEC_EXP_CAP", "80", 1);
-        setenv("KIRIN_TIER1_Q2", "0", 1);
+        setenv("KIRIN_DEC_EXP_CAP", std::to_string(slots).c_str(), 1);
+        setenv("KIRIN_TIER1_Q2", sharedCpu ? "1" : "0", 1);
         setenv("KIRIN_DF_Q4X4", "1", 1);
-        setenv("KIRIN_DEC_NPU_LM", "1", 1);
+        setenv("KIRIN_DEC_NPU_LM", sharedCpu ? "0" : "1", 1);
         setenv("KIRIN_DEC_NPU_LM_CHUNKS", "4", 1);
         char reason[512] = {};
-        const int rc = ggml_qwen4_phase3_init(path.c_str(), 8, reason, sizeof(reason));
+        // Initialization runs on a borrowed NAPI worker. Restore its affinity
+        // after the engine has bound its persistent threads.
+        cpu_set_t original;
+        const bool saved = sched_getaffinity(0, sizeof(original), &original) == 0;
+        const int rc = ggml_qwen4_phase3_init(path.c_str(), threads, reason, sizeof(reason));
+        if (saved) sched_setaffinity(0, sizeof(original), &original);
         if (rc != 0) {
             LOGe("[Qwen4] init failed %{public}s", reason);
             ggml_qwen4_phase3_shutdown();
@@ -181,12 +206,32 @@ public:
     }
     bool stream(const std::string & prompt, int limit, bool thinking, bool les2,
                 const std::function<void(const std::string &)> & emit, std::string & stats) {
-        std::string current = "<|im_start|>user\n" + content(prompt) + "<|im_end|>";
+        const int digits = thinking || kirin_npu::isKirin9050() ? -1 : integerFormat(prompt);
+        // Mark a short live instruction distinctly from the previous
+        // clipped reply. Record exactly the same prefix in history.
+        const bool focus = !kirin_npu::isKirin9050() && les2 && !thinking && digits < 0 &&
+                           limit >= 64 && !history.empty() && prompt.size() <= 192 &&
+                           prompt.find_first_of("0123456789") == std::string::npos &&
+                           prompt.find_first_of("\r\n") == std::string::npos;
+        std::string current = "<|im_start|>user\n";
+        const bool carry = focus && !topic.empty() && refersToTopic(prompt);
+        // Preserve the original wording on the first rewrite. Later
+        // references may be separated from the subject by clipped replies.
+        // A verbose label can push a short live suffix into banked
+        // prefill. Keep the user's subject intact, with one separator.
+        if (carry && history.size() >= 2 &&
+            !replyMentionsTopic(history.back(), topic)) current += topic + "：";
+        current += content(groundIdentifier(prompt, digits)) + "<|im_end|>";
+        // Each turn runs on a fresh, dedicated NAPI streaming thread.
+        kirin_npu::pinThreadToKirinComputeCoreIdx(0);
         std::string input;
+        if (!kirin_npu::isKirin9050()) {
+            input = "<|im_start|>system\n你是一个离线中文助手。围绕对话主题，按最后一问指定的形式直接写答案正文。省略开场白，不要重复旧回答。<|im_end|>\n";
+        }
         for (const auto & h : history) input += h;
         input += current;
         Turn turn{emit};
-        ggml_qwen4_app_set_les2(les2);
+        ggml_qwen4_app_set_route(les2, digits);
         const int rc = ggml_qwen4_phase3_chat_stream_session(file.c_str(), input.c_str(), limit,
             thinking ? 1 : 0, 2, session.c_str(), event, &turn);
         if (rc || !turn.done) {
@@ -194,7 +239,7 @@ public:
             turn.live.publish();
             return false;
         }
-        stats = std::string(les2 ? "LES2" : "Top-8") + " · " + turn.stats;
+        stats = std::string(digits >= 0 ? (les2 ? "LES2 → Top-8 digits" : "Top-8 digits") : (les2 ? "LES2" : "Top-8")) + " · " + turn.stats;
         // Recreate the template seen by the tokenizer. The stream adds a
         // display-only newline after each thought boundary, and omits both
         // markers entirely when reasoning is off. Exact matching keeps live KV.
@@ -206,6 +251,9 @@ public:
         } else {
             recorded.insert(0, "<think></think>");
         }
+        // Update only after successful generation, like the live KV prefix.
+        if (!carry) topic = !kirin_npu::isKirin9050() && les2 && !thinking && digits < 0 ?
+                            definitionTerm(prompt) : std::string{};
         history.push_back(current + "\n<|im_start|>assistant\n" + recorded + "<|im_end|>\n");
         if (history.size() > 12) history.erase(history.begin());
         return true;

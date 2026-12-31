@@ -3,6 +3,7 @@
     "pages/Index",
     "pages/ModelManager",
     "pages/TtsPage",
-    "pages/OcrPage"
+    "pages/OcrPage",
+    "pages/Omni55Page"
   ]
 }

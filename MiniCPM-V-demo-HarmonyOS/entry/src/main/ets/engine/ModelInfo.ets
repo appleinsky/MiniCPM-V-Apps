@@ -64,6 +64,8 @@ export class ModelInfo {
 
   get isQwen4(): boolean { return this.id === 'qwen4-35b-a3b-npu'; }
 
+  get isOmni55(): boolean { return this.id === 'minicpm-o-5_5-duplex'; }
+
   get kirinBytes(): number { return this.isQwen4 ? 26748010496 : 1783324672; }
 
   get isTextOnly(): boolean {
@@ -180,6 +182,13 @@ export const MCPM47_WEIGHT_FILES: string[] = [
 
 export const AVAILABLE_MODELS: ModelInfo[] = [
   new ModelInfo(
+    'minicpm-o-5_5-duplex',
+    'MiniCPM-o 5.5 全双工 (Kirin NPU)',
+    'model_desc_omni55',
+    'thinker.gguf',
+    '', '', null, null, 'main', 'master', null, null, null, null, null, null, null, null, null, null, 0, false, false
+  ),
+  new ModelInfo(
     'minicpm-v-4_7-1b-npu',
     'MiniCPM-V-4.7-1B (Kirin 9050 NPU)',
     'model_desc_v47_npu',
@@ -188,7 +197,7 @@ export const AVAILABLE_MODELS: ModelInfo[] = [
   ),
   new ModelInfo(
     'qwen4-35b-a3b-npu',
-    'Qwen4-35B-A3B (Kirin 9050 NPU)',
+    'Qwen4-35B-A3B (Kirin NPU)',
     'model_desc_qwen4_npu',
     'Qwen4-35B-A3B-Kirin9050-Affine.gguf',
     '', '', null, null, 'main', 'master', null, null, null, null, null, null, null, null, null, null, 0, false, true

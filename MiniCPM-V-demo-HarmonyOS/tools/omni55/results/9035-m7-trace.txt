@@ -1,0 +1,345 @@
+start pid=36128
+ready gpu=Maleoon 935 init=599.64
+loading thinker experts=2
+w4_test_rel_l2=0.0037801 slots=20 floor=2 mass=0.50 reuse=1 hybrid=1
+model=4735.4
+prefix_bytes=68181645 tokens=113
+packed_matrices=250
+prime=6186.1
+voice_onset=1 short_mel=0 async_down=0
+synth_init=5464.0
+waiting_for_arm
+live_start=1 rate=16000 units=60
+mic=0 rms=0.0000418 peak=5 at=1153.32
+mic=1 rms=0.0013287 peak=751 at=2152.42
+pf=0 calls=1 nodes=1844 dense=346.14 gdn=28.04 attn=11.36 moe=284.74 other=248.97 head=0.00 barrier=86.81 outside=30.38
+moe=0 hits=197 unique=672 routes=2822 total=4480 waves=40 stage=187.17 exec=84.10 cpu=216 tail=6.15 shared=0
+io=0 requested_mib=718.1 direct_mib=718.1 calls=475 slow10=0 limited=0
+frame=0 audio=536.85 prefill=949.64 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-7.2858 deferred=0 at=2640.67 text=
+pf=1 calls=1 nodes=1844 dense=128.92 gdn=29.61 attn=8.61 moe=244.97 other=42.33 head=0.00 barrier=26.87 outside=4.57
+moe=1 hits=439 unique=756 routes=3609 total=5440 waves=40 stage=140.24 exec=97.05 cpu=214 tail=1.29 shared=0
+io=1 requested_mib=479.2 direct_mib=479.2 calls=317 slow10=0 limited=0
+frame=1 audio=134.30 prefill=459.02 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-15.5621 deferred=0 at=3100.12 text=
+mic=2 rms=0.0130126 peak=3438 at=3152.01
+voice_warm=2 mib=180.0 ms=22.07
+pf=2 calls=1 nodes=1844 dense=149.62 gdn=30.82 attn=12.82 moe=276.38 other=47.98 head=0.00 barrier=33.30 outside=2.71
+moe=2 hits=512 unique=818 routes=3645 total=5440 waves=40 stage=155.47 exec=108.67 cpu=205 tail=5.14 shared=0
+io=2 requested_mib=462.6 direct_mib=462.6 calls=306 slow10=0 limited=0
+frame=2 audio=228.58 prefill=520.33 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-17.0105 deferred=0 at=3901.39 text=
+mic=3 rms=0.0103013 peak=2190 at=4153.41
+pf=3 calls=1 nodes=1844 dense=146.63 gdn=30.79 attn=11.59 moe=306.61 other=45.15 head=0.00 barrier=24.76 outside=2.75
+moe=3 hits=524 unique=936 routes=3477 total=5440 waves=40 stage=174.52 exec=114.10 cpu=285 tail=10.91 shared=0
+io=3 requested_mib=622.8 direct_mib=622.8 calls=412 slow10=0 limited=0
+frame=3 audio=242.09 prefill=543.52 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-17.0466 deferred=0 at=4939.40 text=
+mic=4 rms=0.0138280 peak=3638 at=5154.65
+pf=4 calls=1 nodes=1844 dense=136.30 gdn=28.70 attn=14.11 moe=306.91 other=41.93 head=0.00 barrier=28.69 outside=1.74
+moe=4 hits=522 unique=947 routes=3431 total=5440 waves=40 stage=172.21 exec=114.42 cpu=291 tail=13.59 shared=0
+io=4 requested_mib=642.5 direct_mib=642.5 calls=425 slow10=0 limited=0
+frame=4 audio=193.44 prefill=529.69 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-1.1278 deferred=0 at=5878.14 text=
+mic=5 rms=0.0000363 peak=8 at=6153.58
+mic=6 rms=0.0000287 peak=3 at=7152.85
+pf=5 calls=1 nodes=1844 dense=137.77 gdn=32.54 attn=13.92 moe=269.41 other=42.43 head=0.00 barrier=28.47 outside=3.89
+ar=5 calls=5 nodes=9220 dense=329.57 gdn=15.69 attn=10.57 moe=552.67 other=65.87 head=271.80 barrier=29.62 outside=44.07
+moe=5 hits=1210 unique=2434 routes=5081 total=7040 waves=40 stage=151.16 exec=106.26 cpu=1829 tail=543.27 shared=0
+io=5 requested_mib=1850.3 direct_mib=1850.3 calls=1224 slow10=0 limited=0
+frame=5 audio=204.81 prefill=499.96 decode=1290.25 listen=0 interrupt=0 final=0 tokens=4 margin=8.0632 deferred=0 at=8148.98 text=
+mic=7 rms=0.0000282 peak=3 at=8152.03
+talk=5 codes=25 ms=490.65
+mic=8 rms=0.0000284 peak=3 at=9153.43
+mel=5 frames=44 ms=1127.68 cpu_dit=552 npu=0 inline=552
+pf=6 calls=1 nodes=1844 dense=179.84 gdn=41.40 attn=20.24 moe=302.17 other=96.02 head=0.00 barrier=74.01 outside=5.69
+ar=6 calls=4 nodes=7376 dense=287.47 gdn=15.25 attn=12.49 moe=478.75 other=96.91 head=137.14 barrier=97.50 outside=35.84
+moe=6 hits=1090 unique=2138 routes=4805 total=6720 waves=40 stage=173.77 exec=113.34 cpu=1527 tail=461.59 shared=0
+io=6 requested_mib=1584.3 direct_mib=1584.3 calls=1048 slow10=4 limited=12
+frame=6 audio=149.66 prefill=645.35 decode=1063.83 listen=0 interrupt=0 final=1 tokens=3 margin=17.7675 deferred=0 at=9858.47 text=
+mic=9 rms=0.0000291 peak=3 at=10152.20
+synth=5 samples=17280 rms=0.084484 ms=708.50 at=10476.10 gpu_convs=0
+talk=6 codes=25 ms=717.93
+pf=7 calls=1 nodes=1844 dense=228.29 gdn=53.03 attn=24.73 moe=318.53 other=161.09 head=0.00 barrier=170.06 outside=5.87
+moe=7 hits=507 unique=896 routes=3582 total=5440 waves=40 stage=178.21 exec=113.45 cpu=272 tail=13.48 shared=0
+io=7 requested_mib=588.1 direct_mib=588.1 calls=389 slow10=1 limited=0
+frame=7 audio=228.29 prefill=791.54 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-20.2068 deferred=0 at=10650.35 text=
+mic=10 rms=0.0000281 peak=3 at=11152.79
+pf=8 calls=1 nodes=1844 dense=247.47 gdn=55.50 attn=29.65 moe=266.89 other=111.81 head=0.00 barrier=100.84 outside=5.17
+moe=8 hits=548 unique=860 routes=3474 total=5440 waves=40 stage=141.44 exec=110.37 cpu=259 tail=4.66 shared=0
+io=8 requested_mib=471.7 direct_mib=471.7 calls=312 slow10=0 limited=0
+frame=8 audio=216.27 prefill=716.49 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-21.3232 deferred=0 at=11367.21 text=
+mel=6 frames=50 ms=1288.97 cpu_dit=552 npu=0 inline=552
+pf=9 calls=1 nodes=1844 dense=197.53 gdn=50.73 attn=28.64 moe=234.93 other=80.88 head=0.00 barrier=54.19 outside=2.57
+moe=9 hits=543 unique=803 routes=3442 total=5440 waves=40 stage=119.54 exec=100.98 cpu=251 tail=5.91 shared=0
+io=9 requested_mib=393.0 direct_mib=393.0 calls=260 slow10=0 limited=0
+frame=9 audio=276.20 prefill=595.28 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-20.2173 deferred=0 at=11962.83 text=
+mic=11 rms=0.0000309 peak=5 at=12152.74
+mel=6 frames=6 ms=2185.05 cpu_dit=490 npu=0 inline=490
+pf=10 calls=1 nodes=1844 dense=279.83 gdn=62.73 attn=36.57 moe=245.70 other=235.40 head=0.00 barrier=242.22 outside=1.98
+moe=10 hits=575 unique=822 routes=3422 total=5440 waves=40 stage=123.74 exec=106.19 cpu=268 tail=4.94 shared=0
+io=10 requested_mib=373.4 direct_mib=373.4 calls=247 slow10=0 limited=0
+frame=10 audio=249.84 prefill=862.21 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-19.8047 deferred=0 at=12825.47 text=
+synth=6 samples=24000 rms=0.067922 ms=969.40 at=12835.06 gpu_convs=0
+mic=12 rms=0.0000295 peak=7 at=13153.19
+synth=6 samples=6720 rms=0.040565 ms=416.08 at=13251.21 gpu_convs=0
+pf=11 calls=1 nodes=1844 dense=195.12 gdn=59.19 attn=33.34 moe=220.26 other=76.37 head=0.00 barrier=69.96 outside=5.92
+moe=11 hits=564 unique=772 routes=3474 total=5440 waves=40 stage=107.71 exec=99.05 cpu=218 tail=3.30 shared=0
+io=11 requested_mib=314.4 direct_mib=314.4 calls=208 slow10=0 limited=0
+frame=11 audio=290.69 prefill=590.19 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-18.1079 deferred=0 at=13416.03 text=
+pf=12 calls=1 nodes=1844 dense=139.29 gdn=31.78 attn=23.31 moe=208.47 other=44.31 head=0.00 barrier=29.85 outside=1.83
+moe=12 hits=595 unique=818 routes=3484 total=5440 waves=40 stage=92.02 exec=98.45 cpu=272 tail=10.83 shared=0
+io=12 requested_mib=337.1 direct_mib=337.1 calls=223 slow10=0 limited=0
+frame=12 audio=238.45 prefill=448.98 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-17.2456 deferred=0 at=13865.30 text=
+mic=13 rms=0.0004231 peak=163 at=14153.13
+pf=13 calls=1 nodes=1844 dense=136.46 gdn=33.14 attn=25.80 moe=205.02 other=43.27 head=0.00 barrier=34.04 outside=2.05
+moe=13 hits=567 unique=770 routes=3527 total=5440 waves=40 stage=96.17 exec=97.45 cpu=235 tail=4.67 shared=0
+io=13 requested_mib=306.9 direct_mib=306.9 calls=203 slow10=0 limited=0
+frame=13 audio=253.91 prefill=445.75 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-14.9201 deferred=0 at=14853.20 text=
+mic=14 rms=0.0014386 peak=1032 at=15153.61
+pf=14 calls=1 nodes=1844 dense=125.86 gdn=31.01 attn=21.71 moe=201.82 other=40.52 head=0.00 barrier=28.30 outside=1.45
+moe=14 hits=584 unique=776 routes=3543 total=5440 waves=40 stage=92.92 exec=96.71 cpu=225 tail=5.13 shared=0
+io=14 requested_mib=290.2 direct_mib=290.2 calls=192 slow10=0 limited=0
+frame=14 audio=204.18 prefill=422.37 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-14.3864 deferred=0 at=15780.51 text=
+mic=15 rms=0.0002621 peak=233 at=16155.00
+pf=15 calls=1 nodes=1844 dense=126.27 gdn=30.91 attn=22.84 moe=202.19 other=41.50 head=0.00 barrier=28.37 outside=1.46
+moe=15 hits=589 unique=790 routes=3450 total=5440 waves=40 stage=90.62 exec=97.59 cpu=244 tail=6.41 shared=0
+io=15 requested_mib=303.9 direct_mib=303.9 calls=201 slow10=0 limited=0
+frame=15 audio=240.67 prefill=425.17 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-12.4879 deferred=0 at=16821.20 text=
+mic=16 rms=0.0000316 peak=4 at=17152.79
+pf=16 calls=1 nodes=1844 dense=125.90 gdn=30.26 attn=24.42 moe=203.30 other=41.18 head=0.00 barrier=29.12 outside=1.63
+moe=16 hits=585 unique=790 routes=3435 total=5440 waves=40 stage=94.80 exec=97.90 cpu=235 tail=3.55 shared=0
+io=16 requested_mib=309.9 direct_mib=309.9 calls=205 slow10=0 limited=0
+frame=16 audio=242.00 prefill=426.69 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-13.5903 deferred=0 at=17821.86 text=
+mic=17 rms=0.0000296 peak=3 at=18152.60
+pf=17 calls=1 nodes=1844 dense=132.09 gdn=34.85 attn=28.41 moe=224.52 other=43.34 head=0.00 barrier=33.84 outside=1.86
+moe=17 hits=612 unique=872 routes=3433 total=5440 waves=40 stage=103.29 exec=104.46 cpu=290 tail=10.11 shared=0
+io=17 requested_mib=393.0 direct_mib=393.0 calls=260 slow10=0 limited=0
+frame=17 audio=246.65 prefill=465.08 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-13.6800 deferred=0 at=18864.72 text=
+mic=18 rms=0.0000443 peak=17 at=19153.52
+pf=18 calls=1 nodes=1844 dense=120.21 gdn=30.06 attn=25.46 moe=201.14 other=39.40 head=0.00 barrier=31.90 outside=1.72
+moe=18 hits=602 unique=803 routes=3419 total=5440 waves=40 stage=89.88 exec=97.54 cpu=248 tail=6.71 shared=0
+io=18 requested_mib=303.9 direct_mib=303.9 calls=201 slow10=0 limited=0
+frame=18 audio=248.83 prefill=417.99 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-13.1279 deferred=0 at=19820.69 text=
+mic=19 rms=0.0006029 peak=527 at=20152.38
+pf=19 calls=1 nodes=1844 dense=121.15 gdn=30.27 attn=26.97 moe=201.69 other=39.34 head=0.00 barrier=28.37 outside=2.43
+moe=19 hits=594 unique=803 routes=3499 total=5440 waves=40 stage=89.91 exec=99.33 cpu=237 tail=5.32 shared=0
+io=19 requested_mib=315.9 direct_mib=315.9 calls=209 slow10=0 limited=0
+frame=19 audio=244.28 prefill=421.83 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-13.9212 deferred=0 at=20818.87 text=
+mic=20 rms=0.0001528 peak=97 at=21153.99
+pf=20 calls=1 nodes=1844 dense=125.92 gdn=31.35 attn=28.13 moe=204.09 other=40.39 head=0.00 barrier=29.78 outside=1.97
+moe=20 hits=589 unique=768 routes=3543 total=5440 waves=40 stage=91.56 exec=98.74 cpu=225 tail=6.61 shared=0
+io=20 requested_mib=270.6 direct_mib=270.6 calls=179 slow10=0 limited=0
+frame=20 audio=264.46 prefill=431.84 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-13.0371 deferred=0 at=21850.65 text=
+mic=21 rms=0.0148501 peak=4655 at=22153.90
+voice_warm=21 mib=285.0 ms=68.53
+pf=21 calls=1 nodes=1844 dense=132.39 gdn=35.02 attn=35.19 moe=210.98 other=42.59 head=0.00 barrier=40.31 outside=2.17
+moe=21 hits=532 unique=771 routes=3526 total=5440 waves=40 stage=99.10 exec=95.70 cpu=253 tail=9.95 shared=0
+io=21 requested_mib=361.3 direct_mib=361.3 calls=239 slow10=0 limited=0
+frame=21 audio=288.00 prefill=458.34 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-14.2099 deferred=0 at=22900.59 text=
+mic=22 rms=0.0066047 peak=2739 at=23152.59
+pf=22 calls=1 nodes=1844 dense=126.57 gdn=27.84 attn=30.83 moe=321.05 other=39.87 head=0.00 barrier=30.38 outside=1.99
+moe=22 hits=428 unique=905 routes=3462 total=5440 waves=40 stage=200.29 exec=109.95 cpu=290 tail=4.62 shared=0
+io=22 requested_mib=721.1 direct_mib=721.1 calls=477 slow10=0 limited=0
+frame=22 audio=266.92 prefill=548.15 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-15.6888 deferred=0 at=23968.16 text=
+mic=23 rms=0.0004971 peak=313 at=24152.53
+pf=23 calls=1 nodes=1844 dense=129.75 gdn=27.12 attn=32.41 moe=276.46 other=41.41 head=0.00 barrier=31.21 outside=3.59
+moe=23 hits=525 unique=886 routes=3509 total=5440 waves=40 stage=155.08 exec=109.57 cpu=242 tail=4.92 shared=0
+io=23 requested_mib=545.7 direct_mib=545.7 calls=361 slow10=0 limited=0
+frame=23 audio=268.13 prefill=510.73 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-2.1860 deferred=0 at=24931.72 text=
+mic=24 rms=0.0000282 peak=3 at=25153.34
+pf=24 calls=1 nodes=1844 dense=129.69 gdn=28.32 attn=32.61 moe=258.32 other=40.26 head=0.00 barrier=28.56 outside=1.88
+moe=24 hits=528 unique=860 routes=3533 total=5440 waves=40 stage=141.26 exec=107.60 cpu=252 tail=2.38 shared=0
+io=24 requested_mib=501.9 direct_mib=501.9 calls=332 slow10=0 limited=0
+frame=24 audio=276.93 prefill=491.09 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-0.2033 deferred=0 at=25921.72 text=
+mic=25 rms=0.0000292 peak=4 at=26153.39
+pf=25 calls=1 nodes=1844 dense=123.50 gdn=27.48 attn=31.52 moe=224.00 other=41.26 head=0.00 barrier=28.21 outside=1.69
+moe=25 hits=574 unique=857 routes=3411 total=5440 waves=40 stage=105.22 exec=104.52 cpu=266 tail=8.20 shared=0
+io=25 requested_mib=427.8 direct_mib=427.8 calls=283 slow10=0 limited=0
+frame=25 audio=273.00 prefill=449.44 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-7.1609 deferred=0 at=26876.21 text=
+mic=26 rms=0.0000281 peak=3 at=27153.72
+pf=26 calls=1 nodes=1844 dense=132.86 gdn=28.89 attn=36.04 moe=243.49 other=42.23 head=0.00 barrier=32.63 outside=1.60
+moe=26 hits=611 unique=895 routes=3490 total=5440 waves=40 stage=119.45 exec=111.52 cpu=252 tail=5.54 shared=0
+io=26 requested_mib=429.3 direct_mib=429.3 calls=284 slow10=0 limited=0
+frame=26 audio=264.95 prefill=485.11 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-8.9229 deferred=0 at=27904.08 text=
+mic=27 rms=0.0000284 peak=3 at=28152.89
+pf=27 calls=1 nodes=1844 dense=128.74 gdn=28.50 attn=35.07 moe=233.68 other=39.50 head=0.00 barrier=32.91 outside=1.73
+moe=27 hits=627 unique=878 routes=3500 total=5440 waves=40 stage=111.41 exec=110.29 cpu=252 tail=4.94 shared=0
+io=27 requested_mib=379.4 direct_mib=379.4 calls=251 slow10=0 limited=0
+frame=27 audio=286.88 prefill=467.21 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-8.7520 deferred=0 at=28907.30 text=
+mic=28 rms=0.0001880 peak=185 at=29153.56
+pf=28 calls=1 nodes=1844 dense=123.16 gdn=28.42 attn=33.11 moe=219.56 other=39.09 head=0.00 barrier=23.46 outside=1.74
+moe=28 hits=609 unique=876 routes=3416 total=5440 waves=40 stage=104.02 exec=101.60 cpu=292 tail=8.01 shared=0
+io=28 requested_mib=403.6 direct_mib=403.6 calls=267 slow10=0 limited=0
+frame=28 audio=285.05 prefill=445.08 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-9.5449 deferred=0 at=29884.01 text=
+mic=29 rms=0.0000306 peak=4 at=30151.81
+pf=29 calls=1 nodes=1844 dense=140.40 gdn=33.95 attn=43.15 moe=247.72 other=43.62 head=0.00 barrier=35.29 outside=1.82
+moe=29 hits=632 unique=891 routes=3401 total=5440 waves=40 stage=126.58 exec=111.87 cpu=266 tail=2.35 shared=0
+io=29 requested_mib=391.5 direct_mib=391.5 calls=259 slow10=0 limited=0
+frame=29 audio=254.08 prefill=510.68 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-10.3453 deferred=0 at=30916.96 text=
+mic=30 rms=0.0000283 peak=4 at=31153.79
+pf=30 calls=1 nodes=1844 dense=134.65 gdn=30.79 attn=38.41 moe=235.80 other=44.04 head=0.00 barrier=32.09 outside=2.00
+moe=30 hits=627 unique=892 routes=3495 total=5440 waves=40 stage=114.01 exec=108.45 cpu=286 tail=6.29 shared=0
+io=30 requested_mib=400.6 direct_mib=400.6 calls=265 slow10=0 limited=0
+frame=30 audio=215.99 prefill=485.68 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-10.7332 deferred=0 at=31856.45 text=
+mic=31 rms=0.0000285 peak=3 at=32152.68
+pf=31 calls=1 nodes=1844 dense=152.61 gdn=40.90 attn=56.21 moe=251.43 other=54.20 head=0.00 barrier=50.70 outside=2.98
+moe=31 hits=626 unique=906 routes=3367 total=5440 waves=40 stage=127.16 exec=107.06 cpu=311 tail=8.95 shared=0
+io=31 requested_mib=423.3 direct_mib=423.3 calls=280 slow10=0 limited=0
+frame=31 audio=205.37 prefill=558.32 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-9.9750 deferred=0 at=32916.78 text=
+mic=32 rms=0.0000286 peak=3 at=33152.72
+pf=32 calls=1 nodes=1844 dense=134.33 gdn=30.61 attn=42.61 moe=222.32 other=44.63 head=0.00 barrier=33.08 outside=2.09
+moe=32 hits=614 unique=861 routes=3444 total=5440 waves=40 stage=103.47 exec=104.31 cpu=275 tail=7.59 shared=0
+io=32 requested_mib=373.4 direct_mib=373.4 calls=247 slow10=0 limited=0
+frame=32 audio=139.38 prefill=476.59 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-10.7199 deferred=0 at=33769.00 text=
+mic=33 rms=0.0000679 peak=27 at=34153.41
+pf=33 calls=1 nodes=1844 dense=133.55 gdn=30.66 attn=42.47 moe=206.67 other=43.95 head=0.00 barrier=33.41 outside=2.30
+moe=33 hits=613 unique=831 routes=3406 total=5440 waves=40 stage=92.94 exec=97.26 cpu=278 tail=8.93 shared=0
+io=33 requested_mib=329.6 direct_mib=329.6 calls=218 slow10=0 limited=0
+frame=33 audio=251.72 prefill=459.61 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-10.3403 deferred=0 at=34865.14 text=
+mic=34 rms=0.0000735 peak=73 at=35152.58
+pf=34 calls=1 nodes=1844 dense=128.20 gdn=29.06 attn=42.61 moe=216.31 other=44.30 head=0.00 barrier=37.65 outside=2.02
+moe=34 hits=620 unique=848 routes=3435 total=5440 waves=40 stage=99.78 exec=104.93 cpu=259 tail=4.87 shared=0
+io=34 requested_mib=344.7 direct_mib=344.7 calls=228 slow10=0 limited=0
+frame=34 audio=253.95 prefill=462.51 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-10.6580 deferred=0 at=35869.47 text=
+mic=35 rms=0.0000575 peak=44 at=36154.67
+pf=35 calls=1 nodes=1844 dense=122.02 gdn=29.32 attn=44.07 moe=203.25 other=39.47 head=0.00 barrier=35.63 outside=1.97
+moe=35 hits=602 unique=821 routes=3455 total=5440 waves=40 stage=93.60 exec=98.23 cpu=256 tail=5.70 shared=0
+io=35 requested_mib=331.1 direct_mib=331.1 calls=219 slow10=0 limited=0
+frame=35 audio=156.75 prefill=440.09 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-10.4355 deferred=0 at=36751.85 text=
+mic=36 rms=0.0000398 peak=9 at=37153.53
+pf=36 calls=1 nodes=1844 dense=126.39 gdn=30.01 attn=46.35 moe=207.55 other=42.74 head=0.00 barrier=29.98 outside=1.94
+moe=36 hits=617 unique=826 routes=3408 total=5440 waves=40 stage=94.24 exec=99.03 cpu=275 tail=6.73 shared=0
+io=36 requested_mib=315.9 direct_mib=315.9 calls=209 slow10=0 limited=0
+frame=36 audio=232.11 prefill=454.99 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-11.5707 deferred=0 at=37840.96 text=
+mic=37 rms=0.0003172 peak=246 at=38153.59
+pf=37 calls=1 nodes=1844 dense=138.97 gdn=34.41 attn=53.73 moe=212.69 other=46.62 head=0.00 barrier=45.38 outside=2.13
+moe=37 hits=583 unique=824 routes=3332 total=5440 waves=40 stage=94.51 exec=100.74 cpu=289 tail=10.61 shared=0
+io=37 requested_mib=364.3 direct_mib=364.3 calls=241 slow10=0 limited=0
+frame=37 audio=222.64 prefill=488.55 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-8.2916 deferred=0 at=38865.17 text=
+mic=38 rms=0.0011586 peak=1210 at=39152.35
+pf=38 calls=1 nodes=1844 dense=127.35 gdn=31.73 attn=43.23 moe=198.48 other=42.76 head=0.00 barrier=25.54 outside=5.23
+moe=38 hits=595 unique=790 routes=3317 total=5440 waves=40 stage=88.45 exec=99.64 cpu=232 tail=3.76 shared=0
+io=38 requested_mib=294.8 direct_mib=294.8 calls=195 slow10=0 limited=0
+frame=38 audio=256.74 prefill=448.78 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-9.0820 deferred=0 at=39858.35 text=
+mic=39 rms=0.0000311 peak=5 at=40153.11
+pf=39 calls=1 nodes=1844 dense=124.18 gdn=31.77 attn=45.55 moe=222.71 other=40.34 head=0.00 barrier=29.16 outside=1.82
+moe=39 hits=603 unique=840 routes=3414 total=5440 waves=40 stage=108.85 exec=105.64 cpu=234 tail=1.75 shared=0
+io=39 requested_mib=358.3 direct_mib=358.3 calls=237 slow10=0 limited=0
+frame=39 audio=283.19 prefill=466.38 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-11.2979 deferred=0 at=40903.09 text=
+mic=40 rms=0.0000727 peak=41 at=41151.94
+pf=40 calls=1 nodes=1844 dense=129.74 gdn=31.70 attn=44.81 moe=215.99 other=43.70 head=0.00 barrier=27.01 outside=2.59
+moe=40 hits=614 unique=856 routes=3469 total=5440 waves=40 stage=102.96 exec=104.22 cpu=265 tail=2.27 shared=0
+io=40 requested_mib=365.8 direct_mib=365.8 calls=242 slow10=0 limited=0
+frame=40 audio=276.90 prefill=468.53 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-11.5102 deferred=0 at=41897.77 text=
+mic=41 rms=0.0000344 peak=6 at=42152.74
+pf=41 calls=1 nodes=1844 dense=122.93 gdn=30.87 attn=47.73 moe=206.88 other=39.70 head=0.00 barrier=29.36 outside=1.81
+moe=41 hits=611 unique=844 routes=3367 total=5440 waves=40 stage=90.04 exec=98.40 cpu=291 tail=12.55 shared=0
+io=41 requested_mib=352.2 direct_mib=352.2 calls=233 slow10=0 limited=0
+frame=41 audio=200.17 prefill=449.91 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-11.3229 deferred=0 at=42803.17 text=
+mic=42 rms=0.0246108 peak=7026 at=43153.99
+voice_warm=42 mib=285.0 ms=2.26
+pf=42 calls=1 nodes=1844 dense=133.68 gdn=29.67 attn=55.21 moe=298.22 other=41.51 head=0.00 barrier=34.85 outside=1.75
+moe=42 hits=476 unique=873 routes=3538 total=5440 waves=40 stage=176.83 exec=108.21 cpu=264 tail=6.82 shared=0
+io=42 requested_mib=600.2 direct_mib=600.2 calls=397 slow10=0 limited=0
+frame=42 audio=274.61 prefill=560.04 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-16.7651 deferred=0 at=43989.06 text=
+mic=43 rms=0.0102636 peak=3101 at=44153.81
+pf=43 calls=1 nodes=1844 dense=120.91 gdn=28.43 attn=49.86 moe=305.46 other=38.45 head=0.00 barrier=44.43 outside=1.28
+moe=43 hits=451 unique=899 routes=3525 total=5440 waves=40 stage=185.96 exec=109.65 cpu=279 tail=4.24 shared=0
+io=43 requested_mib=677.2 direct_mib=677.2 calls=448 slow10=0 limited=0
+frame=43 audio=248.58 prefill=544.40 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-11.1830 deferred=0 at=44947.16 text=
+mic=44 rms=0.0000392 peak=6 at=45152.74
+mic=45 rms=0.0000768 peak=41 at=46154.08
+mic=46 rms=0.0000277 peak=3 at=47152.32
+pf=44 calls=1 nodes=1844 dense=129.95 gdn=30.80 attn=54.29 moe=281.37 other=41.70 head=0.00 barrier=38.84 outside=2.36
+ar=44 calls=6 nodes=11064 dense=387.60 gdn=20.71 attn=61.48 moe=750.64 other=95.07 head=160.94 barrier=52.52 outside=36.98
+moe=44 hits=1188 unique=2751 routes=5515 total=7360 waves=40 stage=166.84 exec=103.97 cpu=2165 tail=736.06 shared=0
+io=44 requested_mib=2362.8 direct_mib=2362.8 calls=1563 slow10=0 limited=0
+frame=44 audio=325.12 prefill=540.46 decode=1513.42 listen=0 interrupt=0 final=0 tokens=5 margin=8.2859 deferred=0 at=47532.15 text=
+talk=44 codes=22 ms=390.91
+mic=47 rms=0.0000263 peak=3 at=48152.05
+mic=48 rms=0.0000265 peak=3 at=49154.16
+pf=45 calls=1 nodes=1844 dense=174.54 gdn=43.91 attn=80.90 moe=306.80 other=60.95 head=0.00 barrier=68.71 outside=4.14
+ar=45 calls=4 nodes=7376 dense=318.54 gdn=13.68 attn=52.01 moe=502.02 other=186.61 head=134.19 barrier=248.17 outside=26.16
+moe=45 hits=1046 unique=2116 routes=4889 total=6720 waves=40 stage=178.66 exec=114.25 cpu=1535 tail=463.80 shared=0
+io=45 requested_mib=1617.5 direct_mib=1617.5 calls=1070 slow10=0 limited=0
+frame=45 audio=218.44 prefill=671.23 decode=1233.20 listen=0 interrupt=0 final=1 tokens=3 margin=15.2282 deferred=0 at=49436.96 text=
+mic=49 rms=0.0000265 peak=5 at=50152.53
+talk=45 codes=25 ms=726.74
+pf=46 calls=1 nodes=1844 dense=224.34 gdn=54.95 attn=96.30 moe=323.09 other=180.55 head=0.00 barrier=185.44 outside=8.56
+moe=46 hits=490 unique=918 routes=3618 total=5440 waves=40 stage=179.10 exec=125.40 cpu=290 tail=5.03 shared=0
+io=46 requested_mib=647.0 direct_mib=647.0 calls=428 slow10=0 limited=0
+frame=46 audio=235.95 prefill=887.79 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-21.4613 deferred=0 at=50325.13 text=
+mel=44 frames=38 ms=3061.96 cpu_dit=552 npu=0 inline=552
+pf=47 calls=1 nodes=1844 dense=219.52 gdn=57.37 attn=95.35 moe=265.35 other=111.85 head=0.00 barrier=104.35 outside=3.09
+moe=47 hits=543 unique=874 routes=3488 total=5440 waves=40 stage=136.95 exec=107.78 cpu=291 tail=11.96 shared=0
+io=47 requested_mib=500.4 direct_mib=500.4 calls=331 slow10=0 limited=0
+frame=47 audio=280.44 prefill=752.54 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-18.5028 deferred=0 at=51078.02 text=
+mic=50 rms=0.0000275 peak=4 at=51153.76
+synth=44 samples=14400 rms=0.092390 ms=760.21 at=51745.54 gpu_convs=0
+pf=48 calls=1 nodes=1844 dense=256.11 gdn=60.99 attn=108.70 moe=277.02 other=236.53 head=0.00 barrier=260.71 outside=2.25
+moe=48 hits=557 unique=855 routes=3433 total=5440 waves=40 stage=145.50 exec=113.03 cpu=262 tail=1.53 shared=0
+io=48 requested_mib=450.5 direct_mib=450.5 calls=298 slow10=0 limited=0
+frame=48 audio=328.87 prefill=941.61 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-16.6228 deferred=0 at=52020.02 text=
+mic=51 rms=0.0000270 peak=3 at=52153.34
+mel=45 frames=50 ms=1692.84 cpu_dit=552 npu=0 inline=552
+pf=49 calls=1 nodes=1844 dense=268.07 gdn=54.96 attn=105.97 moe=271.22 other=172.97 head=0.00 barrier=191.14 outside=2.24
+moe=49 hits=569 unique=873 routes=3560 total=5440 waves=40 stage=140.54 exec=113.53 cpu=266 tail=4.43 shared=0
+io=49 requested_mib=459.6 direct_mib=459.6 calls=304 slow10=0 limited=0
+frame=49 audio=317.79 prefill=875.43 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-17.7676 deferred=0 at=52895.91 text=
+mic=52 rms=0.0000342 peak=9 at=53153.31
+mel=45 frames=6 ms=2686.64 cpu_dit=490 npu=0 inline=490
+synth=45 samples=24000 rms=0.073687 ms=1044.36 at=53722.59 gpu_convs=0
+pf=50 calls=1 nodes=1844 dense=272.99 gdn=55.76 attn=123.11 moe=248.97 other=211.28 head=0.00 barrier=241.32 outside=2.27
+moe=50 hits=578 unique=836 routes=3441 total=5440 waves=40 stage=117.20 exec=108.45 cpu=286 tail=10.72 shared=0
+io=50 requested_mib=390.0 direct_mib=390.0 calls=258 slow10=0 limited=0
+frame=50 audio=361.20 prefill=914.38 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-16.6717 deferred=0 at=53810.69 text=
+synth=45 samples=6720 rms=0.002099 ms=336.88 at=54059.56 gpu_convs=0
+mic=53 rms=0.0000292 peak=7 at=54152.46
+pf=51 calls=1 nodes=1844 dense=181.78 gdn=44.62 attn=112.03 moe=232.71 other=93.81 head=0.00 barrier=104.94 outside=1.71
+moe=51 hits=598 unique=855 routes=3432 total=5440 waves=40 stage=107.11 exec=105.92 cpu=281 tail=12.02 shared=0
+io=51 requested_mib=388.5 direct_mib=388.5 calls=257 slow10=0 limited=0
+frame=51 audio=351.16 prefill=666.68 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-17.7509 deferred=0 at=54477.69 text=
+pf=52 calls=1 nodes=1844 dense=140.29 gdn=30.86 attn=60.48 moe=229.59 other=44.24 head=0.00 barrier=34.76 outside=3.99
+moe=52 hits=585 unique=828 routes=3465 total=5440 waves=40 stage=110.90 exec=104.48 cpu=264 tail=7.60 shared=0
+io=52 requested_mib=367.3 direct_mib=367.3 calls=243 slow10=0 limited=0
+frame=52 audio=382.24 prefill=509.45 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-16.2363 deferred=0 at=54987.41 text=
+mic=54 rms=0.0000230 peak=3 at=55153.08
+pf=53 calls=1 nodes=1844 dense=168.39 gdn=43.28 attn=80.75 moe=241.47 other=62.84 head=0.00 barrier=57.01 outside=1.61
+moe=53 hits=601 unique=848 routes=3547 total=5440 waves=40 stage=122.69 exec=105.67 cpu=283 tail=5.54 shared=0
+io=53 requested_mib=373.4 direct_mib=373.4 calls=247 slow10=0 limited=0
+frame=53 audio=324.66 prefill=598.34 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-14.0354 deferred=0 at=55586.05 text=
+pf=54 calls=1 nodes=1844 dense=133.55 gdn=27.88 attn=66.30 moe=218.55 other=41.74 head=0.00 barrier=36.15 outside=1.57
+moe=54 hits=608 unique=814 routes=3496 total=5440 waves=40 stage=101.86 exec=105.29 cpu=241 tail=5.00 shared=0
+io=54 requested_mib=311.4 direct_mib=311.4 calls=206 slow10=0 limited=0
+frame=54 audio=318.58 prefill=489.58 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-13.4130 deferred=0 at=56075.95 text=
+mic=55 rms=0.0000309 peak=7 at=56153.94
+pf=55 calls=1 nodes=1844 dense=132.24 gdn=29.51 attn=69.21 moe=224.77 other=41.79 head=0.00 barrier=44.97 outside=1.68
+moe=55 hits=610 unique=904 routes=3391 total=5440 waves=40 stage=103.65 exec=105.69 cpu=329 tail=8.97 shared=0
+io=55 requested_mib=444.4 direct_mib=444.4 calls=294 slow10=0 limited=0
+frame=55 audio=291.65 prefill=499.21 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-14.1102 deferred=0 at=56945.19 text=
+mic=56 rms=0.0000291 peak=6 at=57153.44
+pf=56 calls=1 nodes=1844 dense=138.96 gdn=30.69 attn=71.43 moe=227.80 other=44.72 head=0.00 barrier=46.72 outside=1.92
+moe=56 hits=610 unique=843 routes=3501 total=5440 waves=40 stage=109.33 exec=108.00 cpu=260 tail=3.86 shared=0
+io=56 requested_mib=352.2 direct_mib=352.2 calls=233 slow10=0 limited=0
+frame=56 audio=284.06 prefill=515.51 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-13.2803 deferred=0 at=57953.39 text=
+mic=57 rms=0.0000268 peak=3 at=58153.32
+pf=57 calls=1 nodes=1844 dense=136.11 gdn=31.24 attn=72.65 moe=219.80 other=44.45 head=0.00 barrier=52.22 outside=1.90
+moe=57 hits=593 unique=822 routes=3452 total=5440 waves=40 stage=100.68 exec=102.71 cpu=276 tail=9.89 shared=0
+io=57 requested_mib=346.2 direct_mib=346.2 calls=229 slow10=0 limited=0
+frame=57 audio=290.13 prefill=506.15 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-13.7765 deferred=0 at=58950.01 text=
+mic=58 rms=0.0000577 peak=44 at=59152.11
+pf=58 calls=1 nodes=1844 dense=137.90 gdn=28.73 attn=71.62 moe=214.75 other=43.26 head=0.00 barrier=40.16 outside=1.63
+moe=58 hits=578 unique=772 routes=3597 total=5440 waves=40 stage=101.72 exec=101.09 cpu=213 tail=5.52 shared=0
+io=58 requested_mib=293.3 direct_mib=293.3 calls=194 slow10=0 limited=0
+frame=58 audio=276.87 prefill=497.89 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-13.4390 deferred=0 at=59927.16 text=
+mic=59 rms=0.0004642 peak=466 at=60152.58
+capture=960480 callbacks=3002 end_ms=60152.03 gap_ms=26.64 overflow=0
+pf=59 calls=1 nodes=1844 dense=137.79 gdn=30.02 attn=97.41 moe=253.55 other=49.61 head=0.00 barrier=67.59 outside=1.72
+moe=59 hits=558 unique=769 routes=3487 total=5440 waves=40 stage=126.72 exec=95.73 cpu=224 tail=19.38 shared=0
+io=59 requested_mib=319.0 direct_mib=319.0 calls=211 slow10=2 limited=0
+frame=59 audio=278.72 prefill=570.10 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 margin=-13.1832 deferred=0 at=61022.19 text=
+busy_ms=49075.13 active_rtf=0.81792
+prompt=0 end_est=4622.03 onset_ms=-1.00 replies=2
+prompt=1 end_est=23142.03 onset_ms=-1.00 replies=2
+prompt=2 end_est=44042.03 onset_ms=-1.00 replies=2
+render=93120 cancelled=0 overlap=93120 first_ms=10483.27 last_ms=54983.57 underflow=0
+paced_ms=61022.5 drain_ms=61315.5
+complete units=60 ms=61022.5 first_pcm=10475.7 samples=93120 input_rtf=1.0170 open_turn=0
+throughput=1
+done

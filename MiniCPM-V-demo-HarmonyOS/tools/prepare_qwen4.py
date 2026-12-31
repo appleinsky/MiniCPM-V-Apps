@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 
 REMOTE = "https://gitcode.com/appleinsky/Qwen4_HarmonyOS.git"
-REV = "9bcaff1d4431382473c60eaa2684d6461eebc083"
+REV = "369c69efab7d122b5e5f7ce9bacf594bc167c1c1"
 DEST = Path(__file__).resolve().parents[1] / ".kirin-qwen4"
 
 def git(*args):

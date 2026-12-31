@@ -1,0 +1,240 @@
+{"soc": "9035", "build": "BL", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "## 课堂对话：图书馆里的桌子\n\n老师站在教室前面，手里拿着一本故事书。\n\n老师举起故事书：\n\n\"同学们，你们看，这本书就是我们要读的内容。\"\n\n老师转身在黑板上写下一行字：\n\n\"现在，我把你们说的话一起记在这张纸上。\"\n\n老师把书放在桌子上，又拿起一本笔记本：\n\n\""}
+{"soc": "9035", "build": "BL", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "## 给家长的三点建议\n\n**第一点：不要以为\"桌子越大，成绩就越好\"**\n\n很多家长会觉得，孩子换\"更大的书包\"或\"更大的桌子\"就能学得更好。其实根据教育研究，真正提高学习效果的不是\"空间大小\"，而是**\"整理和归类\"**。\n\n建议家长在家中帮孩子做**\"归纳和整理\"**——每天把"}
+{"soc": "9035", "build": "BL", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "## 课堂小测验\n\n**题目：小明和小华是同班同学，两人都在学校图书馆里看书。小明面前摊着一本故事书，桌上还有一张空白的纸准备记笔记。小华面前摊着三本书和一张更大的纸。老师说：\"你们可以把看到的任何东西记在纸上，不限页数。\"\n\n半小时后，小明记了满纸，只有第一"}
+{"soc": "9035", "build": "BL2", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "## 课堂对话：用图书馆例子解释\"上下文窗口\"的三个常见误解\n\n**老师：** 同学们，今天我们来学一个新词——\"上下文窗口\"。谁能用图书馆来打个比方？\n\n**小明：** 老师，我懂了！就像我们课桌那么大的地方，能放的书是有限的，对吧？\n\n**老师：** 非常好！那老师再考考大家"}
+{"soc": "9035", "build": "BL2", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "根据前面关于\"大语言模型上下文窗口\"的讨论，以下是给家长的三点建议：\n\n**第一点：用\"课桌\"或\"图书馆\"类比，帮孩子理解\"上下文窗口\"的本质。** 告诉孩子：AI 的\"桌面\"（上下文窗口）是有限的，它不能无限记住所有对话内容。就像课桌上只能放几本书，堆太多就装"}
+{"soc": "9035", "build": "BL2", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "## 课堂小测验：大语言模型的\"上下文窗口\"\n\n**题目：** 小明用图书馆来理解\"上下文窗口\"。请你根据下面三道判断题，判断对错，并说明理由。\n\n**判断题（每题5分，共15分）：**\n\n**第1题：** 上下文窗口就像一张课桌，能同时摊开的书本数量是有限的。\n**第"}
+{"soc": "9035", "build": "BM", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "# 图书馆里的\"上下文窗口\"——师生问答\n\n老师站在教室前面，手里拿着一本大故事书，对全班小学生说：\n\n\"今天我们来学一个词，叫**上下文窗口**。你们把脑袋想象成一张**大桌子**，桌子上能同时摊开多少本书，就决定了你一次能处理多少信息。\"\n\n小明举手：\"那桌子越大，"}
+{"soc": "9035", "build": "BM", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "# 给家长的三点建议\n\n**第一点：帮孩子认识\"桌子大小\"有限，学会分步处理。** 就像图书馆的桌子一次只能摊开几本书，孩子的注意力窗口也有限。建议家长在家辅导作业时，一次只给孩子一小段内容，做完再休息，不要一口气塞太多信息。\n\n**第二点：接受\"桌子不够大\"是常态，"}
+{"soc": "9035", "build": "BM", "turn": 6, "request": "LES2", "case": "turn6", "output": 49, "end": "im_end", "answer": "## 课堂小测验\n\n**题目：小明家的\"桌子\"有多大？**\n\n小明家有一张**大桌子**，这张桌子的\"大小\"，就是他的**上下文窗口**——桌子上能同时摊开多少本书，就"}
+{"soc": "9035", "build": "BM2", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "## 图书馆场景对话\n\n老师：“我们继续上课。上节课我们讲了上下文窗口这个概念，有同学说模型能记住一整本书，这是真的吗？”\n\n学生A：“我不太确定，但我有个疑问——为什么它有时候会突然‘忘记’前面说过的内容呢？”\n\n老师：“好问题。你们和图书馆的管理员一样，上下文窗口就是一张桌面。你们"}
+{"soc": "9035", "build": "BM2", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "## 给家长的三点建议\n\n**第一点：用图书馆的桌子来类比**\n\n跟孩子解释\"上下文窗口\"时，可以这样说：\n\n> \"想象图书馆管理员面前有一张固定大小的桌子。桌上能同时摊开的页数是有限的——这就是上下文窗口。一页就是一段信息，桌子越大，能同时摊开并处理的内容就越多。\"\n\n**第二点："}
+{"soc": "9035", "build": "BM2", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "## 课堂小测验\n\n**题目：** 小明，你们今天学的是\"上下文窗口\"对吧？老师给你打个分。如果图书馆里有一百页的故事书，桌子够大就能一百页一起摊开，桌子不够大就把字裁成小卡片一张张翻——那你们班上的\"桌子\"到底有多大？\n\n**选项：**\n- A. 跟图书馆一个"}
+{"soc": "9035", "build": "BN", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "好的！我们把它变成一段发生在小学图书馆里的有趣对话，用小朋友们的语言和场景解释这个不太专业的话题。\n\n---\n\n### 📚 小明的疑问\n\n一天放学，小学生小明背着书包走进学校图书馆，他看到老师正站在一排书架前，整理书籍。小明好奇地问：“老师，这里的书太多了，您怎么一次把它们全看完呢？”\n\n"}
+{"soc": "9035", "build": "BN", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "好的，这是给家长的三点建议：\n\n**第一点：别指望模型\"记住\"所有对话内容**\n\n就像孩子回家跟你讲学校发生的事，他可能记得最精彩的部分，却忘了中间很多细节。大语言模型也一样——它不会像你的笔记本那样，把每一次对话都原封不动地存下来。它处理的信息都是当前对话产生的，离开的它"}
+{"soc": "9035", "build": "BN", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "好的！我们继续把那个\"图书馆的类比\"编成一段有趣的场景，用问题和解答的形式，把它变成一段课堂小测验，让家长和小朋友们都能来参与。\n\n---\n\n### 🎓 课堂小测验\n\n好了，各位大朋友小朋友，欢迎来到今天的\"知识问答时间\"！今天我们要讲的主题呢，就是你们每天中晚上要面对的那个**大"}
+{"soc": "9035", "build": "BN2", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "# 图书馆里的问答：上下文窗口\n\n老师：\"同学们，我们刚才用'书桌'比喻了上下文窗口。现在换到图书馆场景来问。\"\n\n同学A：\"老师，那如果问题太长，书架装不下怎么办？\"\n\n同学B：\"那老师会不会把它从书架上直接扔掉？\"\n\n老师：\"好问题。我们一个一个来看。\"\n\n---\n\n##"}
+{"soc": "9035", "build": "BN2", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "## 给家长的三点建议\n\n**第一点：用\"书桌\"和\"图书馆\"帮孩子理解\"上下文窗口\"**\n\n跟孩子聊 AI 时，别只说\"它记性有限\"。用生活场景打比方最有效——\"书桌再大，也放不下所有东西\"或\"图书馆书架再大，也得一页一页往里塞\"。一句话就能讲透"}
+{"soc": "9035", "build": "BN2", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "## 课堂小测验：大语言模型的\"上下文窗口\"\n\n**题目（5 分，选择 + 判断混合）**\n\n> 小明对 AI 说：\"我把整本《百科全书》的内容都记下来吧！\"\n>\n> 请判断以下三种说法，哪一种是**正确**的，并说明理由。\n\n| 编号 | 说法 | "}
+{"soc": "X90", "build": "BL", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "## 课堂问答：三个常见误解\n\n老师：\"同学们，今天我们来聊一个话题——你们觉得 AI 回答问题的时候，它是在'想'事情吗？就像你们写作文之前那样？\"\n\n小明：\"老师，我觉得它是先想好了答案，再一个字一个字'打'出来的吧？\"\n\n老师：\"这个问题问得好。那你们再想想，它写文章的时候"}
+{"soc": "X90", "build": "BL", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "## 给家长的三点建议\n\n**第一点：别把 AI 当\"人\"。** 你跟孩子说\"它是在想\"的时候，孩子会真的以为它和人一样，会\"思考\"。但模型本质上是\"读\"——它在读以前学过的海量材料，然后拼出答案。它不会自己主动学新东西。所以别用\"聪明吗"}
+{"soc": "X90", "build": "BL", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "## 课堂小测验\n\n**题目：** 小明用 AI 助手帮妈妈写了一封邮件，但 AI 把\"下周一\"写成了\"下周三\"。妈妈没发现就发出去了。\n\n**问题一：** 这个例子说明 AI 的\"上下文窗口\"是什么？\n\n**问题二：** 妈妈发现错误后，为什么不能直接让 AI \"重新"}
+{"soc": "X90", "build": "BL2", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "好的，下面是一段老师和同学之间的问答，把三个常见误解编进对话里，用图书馆的例子自然展开。\n\n---\n\n**老师：** 同学们，今天我们来想一想，你们每天走进\"知识的图书馆\"的时候，会随身把整个图书馆装在你脑袋里吗？\n\n**小雨：** 啊？那得把多少书背走啊。\n\n**老师：** 对，"}
+{"soc": "X90", "build": "BL2", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "**给家长的三点建议**\n\n**第一点：别指望模型\"什么都记得\"。** 就像孩子面对一个只放得下一张桌子的图书馆，每次只能摊开一本书。模型一次能处理的内容是有限的，超过范围它就\"记不住\"。所以重要的对话要不断给它\"补新书\"——把关键信息重新塞回对话里，别指望它自己记住"}
+{"soc": "X90", "build": "BL2", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "**课堂小测验：大语言模型的\"上下文窗口\"**\n\n**题目：** 小明对AI助手说：\"帮我记住我上周读的那本《恐龙世界》。\" AI回答：\"没问题，我会记住。\" 小明又接着问了三个问题，AI每次都回答\"抱歉，我记不起来了\"。\n\n请你判断：AI助手说的是真话吗？为什么？\n\n---"}
+{"soc": "X90", "build": "BL3", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "思考过程\n1.  **分析输入：** 用户要求\"直答\"，\"把这三个误解编成一段老师和同学之间的问答\"。\n2.  **分析对话历史：**\n    *   第一轮：用户要求用生活例子解释大语言模型的上下文窗口，并列举三个容易产生误解的地方。我给出了\"办公桌\"的类比（但回答似乎被截断了"}
+{"soc": "X90", "build": "BL3", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "### 给家长的三点建议\n\n**第一点：别以为\"桌子越大，装的书就越多\"**\n\n很多家长会觉得，AI 的上下文窗口就像书包——越大越好，能装的东西就越多。其实不是这样。桌子的面积是有限的，你一次只能摊开这么多书。AI 也一样，它一次能\"记住\"的文字是有上限的。你跟 AI 说话"}
+{"soc": "X90", "build": "BL3", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "### 课堂小测验：AI 的\"书包\"有多大？\n\n**题目：**\n\n小明问：\"老师，我们刚才说 AI 的'桌子'有大小限制，那它到底是怎么'记住'我们说过的话的？\"\n\n请你用自己的话回答：AI 是怎么\"记住\"我们说过的话的？\n\n**答案：**\n\nAI 不是真的\"记住"}
+{"soc": "X90", "build": "BL4", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "用户112：老师，我听说上下文窗口就是\"记忆\"，模型能记住多少字？\n\n我：不是的。图书馆里有一整面墙的书，那是它的\"知识\"，但桌面一次只能摊开有限的纸——这就是上下文窗口。它决定的是你一次能同时看多少、处理多少，不是记住多少。\n\n同学举手追问：那超出桌"}
+{"soc": "X90", "build": "BL4", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "## 给家长的三点建议\n\n**第一点：别把\"上下文窗口\"当成\"记忆力\"**\n\n跟孩子解释 AI 时，不要说\"它能记住多少字\"。就像图书馆里，墙上堆满了书，那是它的知识，但桌面一次只能摊开有限的纸。真正决定它能不能干好活儿的，是它一次能同时看多少、处理多少。"}
+{"soc": "X90", "build": "BL4", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "## 课堂小测验\n\n**题目：** 小明说：\"AI 的上下文窗口就是它的记忆力，能记住多少字。\" 请你判断这句话对不对，并说明理由。\n\n---\n\n### 标准答案\n\n**不对。** 上下文窗口不是\"记住多少字\"，而是\"一次能处理多少 token\"。\n\n---\n\n### 逐项解释\n\n**选项 A："}
+{"soc": "X90", "build": "BM", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "# 图书馆管理员的例子\n\n想象你的大脑里有一个**图书管理员**，他负责帮你读懂书本里的故事。\n\n但管理员的记忆力非常有限——**一次只记得住一小段文字**。\n\n你递给他一本 300 页的故事书，他不能一口读完。\n\n他只能**一页一页地翻**，每翻一页，就在脑子里记住一小段，"}
+{"soc": "X90", "build": "BM", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "# 给家长的三点建议\n\n## 一、\"黑板太小\"——别指望一次记住所有\n\n**生活场景：** 孩子读了一本 20 页的绘本，你问：\"刚才那个公主叫什么名字？\"孩子答不上来。\n\n**家长常犯的误解：** \"他昨天还读过，怎么忘了？\"\n\n**真相：** 大脑就像那块小黑板"}
+{"soc": "X90", "build": "BM", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "# 课堂小测验设计\n\n## 测验题目\n\n**\"小明说：'我刚才读完了那本书，全记住了！'——你同意吗？为什么？\"**\n\n---\n\n## 选项\n\n**A.** 对，只要认真读过，内容都会记进大脑\n\n**B.** 不对，大脑像一块小黑板，一次只能记住一小段文字\n\n**"}
+{"soc": "X90", "build": "BM2", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "好的，我们把图书馆里的例子，编成一段老师和同学之间的对话。\n\n---\n\n### 📚 师生对话：谁是最了解的人\n\n**老师：** 同学们，请想象一下，我们的大脑就像一座巨大的图书馆。那本打开着的**大笔记本**，就是能随时记录和翻阅的东西——这里记下的，就是你脑子里当下能想的事儿。\n\n**小明：**"}
+{"soc": "X90", "build": "BM2", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "好的，把上面的讨论，总结成三点给家长提建议。\n\n---\n\n### 📋 家长建议：三句话带走\n\n**1. 回家别只问\"今天学了什么\"，试试问\"今天在哪里学\"**\n\n很多孩子回家只会说\"今天学了十个字\"，这种问法既封闭且略模糊。真正能问出问题的，是那些"}
+{"soc": "X90", "build": "BM2", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "好的，我根据我们讨论过的内容，设计一道课堂小测验，给出答案并逐项解释。\n\n---\n\n### 📝 课堂小测验：图书馆里的桌子\n\n**题目：** 小明，请你用自己的话解释一下，什么是大语言模型的\"上下文窗口\"？\n\n**小明：** 就是它能记住多少东西的那个桌子大小？\n\n**老师：** 很好，"}
+{"soc": "X90", "build": "BN", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "# 课堂问答：关于\"上下文窗口\"的三个误解\n\n老师：\"同学们，今天我们来聊聊一个话题——你们觉得 AI 回答问题时，它是不是什么都知道？\"\n\n小手高举：\"老师！老师！\"\n\n老师：\"我看你们点头，那我再问一句——它真的什么都能回答吗？\"\n\n一个声音从角落传来：\"那它能不能答'我昨天吃"}
+{"soc": "X90", "build": "BN", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "# 给家长的三点建议\n\n**第一点：别以为它什么都知道。** 就像我们刚才在图书馆里聊到的，桌子再大，一次也只能摊开有限的书。AI 的\"上下文窗口\"就是它的桌子——它一次能\"读到\"的信息是有限的。如果你给孩子讲一个很长的故事，或者要它处理很厚的一本书，它可能会\"记不住\""}
+{"soc": "X90", "build": "BN", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "# 课堂小测验\n\n## 题目\n\n老师：\"小明，我们之前用图书馆那张大桌子来比喻 AI 的上下文窗口。现在请你回答三个问题——第一，你觉不觉得这张桌子够大？第二，你觉得这张桌子有什么限制？第三，如果你要读一本很厚的书，你会怎么办？\"\n\n小明：\"老师，我觉得桌子再大，也不可能放"}
+{"soc": "X90", "build": "BN2", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "好的，把这三个误解编成一段老师和同学之间的问答。\n\n### 师生问答实录\n\n**老师**：同学们，在我们的大脑里，有一张硬邦邦的长木桌，这张桌面就是你此刻头脑中能同时记住东西的最大数量。你正在读的书和已经做完的笔记，都得摆在这张桌子上，桌面一满，就放不下了。这个桌面，"}
+{"soc": "X90", "build": "BN2", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "### 给家长的三点建议\n\n**第一点：别替孩子\"整理桌面\"。** 孩子自己读书、自己记笔记，桌面是他自己的，家长不要替他收拾。让他学会自己决定哪些书值得摊在面前、哪些暂时该收进抽屉——这正是学会管理自己注意力的过程。\n\n**第二点：接受桌面有限，教他\"收起来再取\""}
+{"soc": "X90", "build": "BN2", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "### 课堂小测验\n\n**题目：** 下面四句话，哪一句说的是大语言模型的\"上下文窗口\"？\n\n- **A**：模型能记住的最大对话长度\n- **B**：模型能同时摊开处理的\"桌面\"大小\n- **C**：模型每次最多能看多少本书\n- **D**：模型能记住的最大数量\n\n**正确答案"}
+{"soc": "X90", "build": "BO", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "好的，我们把图书馆比喻里的三个常见误解，编成一段老师和同学之间的问答。\n\n老师先抛出问题：\"咱们把上下文窗口想象成图书馆里那张临时桌面，现在有三个误读，你们来判断谁说得对。\"\n\n同学甲抢先说：\"我觉得第一个错，\"读完就扔，这不正是荒废了一半嘛。要是旁边 shelf 上也堆了书，那"}
+{"soc": "X90", "build": "BO", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "# 给家长的三点建议\n\n前面我们聊了上下文窗口——把它想象成图书馆里那张临时桌面：桌面能摊开多少文件，一次对话就能装多少内容。\n\n**第一点：别指望它什么都记得。**\n\n上下文窗口是有限的，就像桌面面积有上限。超过就放不下。所以重要的信息要留在当前对话里，需要长期保存的东西，别只依赖"}
+{"soc": "X90", "build": "BO", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "# 课堂小测验\n\n## 题目\n\n小明用大语言模型完成了一篇科学小报告。他写了四段话，每段都以\"它\"开头：\n\n- 第一段：\"它生活在亚马逊雨林中，每天要喝掉两吨水。\"\n- 第二段：\"它全身翠绿，摸起来滑滑的。\"\n- 第三段：\"它的繁殖速度"}
+{"soc": "X90", "build": "BO2", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "好的，我们把那三个误解编成一段老师和同学之间的对话。\n\n### 把三个误解编成师生问答\n\n你可以把它想象成你课桌上那本**固定的笔记本**。\n\n但是，你刚才以为的，可能有点不对。我们来看看大家是不是真的这么想。\n\n**错误误解一：上下文窗口是\"永久存储\"**\n\n**同学**：老师，我听说"}
+{"soc": "X90", "build": "BO2", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "### 给家长的三点建议\n\n**第一点：不要以为上下文窗口是\"永久存储\"**\n\n就像你桌上那本**固定大小的笔记本**，它只能写有限的页数。如果你以为笔记本能无限写下去，就会一直用错——比如以为模型能记住你之前说过的所有话。实际上，**上下文窗口**是有限的空间范围，你输入和输出的所有内容都挤"}
+{"soc": "X90", "build": "BO2", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "好的，我们紧扣本题，设计一道课堂小测验，并给出答案和逐项解释。\n\n### 课堂小测验\n\n**题目：** 下面哪种说法是对\"上下文窗口\"的**正确**理解？\n\nA. 上下文窗口就像无限大的硬盘，可以永远存东西\nB. 上下文窗口就像固定大小的书桌，所有输入输出都得挤在这张桌子上，桌子"}
+{"soc": "X90", "build": "BP", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "# 图书馆里的问答\n\n你面前有一张用对话刷成的动态席面，上边有这层数对应的格子网格，每格能放多少字就这格\"能记住\"多少字。\n\n### 为什么总会出现\"我已经忘了\"\n\n嗯 你刚把一段新对话塞进席面，它就非得分出以前的地儿来整理你刚才塞"}
+{"soc": "X90", "build": "BP", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "# 给家长的三点建议\n\n**一、席面有限，不必强塞**\n\n孩子的注意力就像那张动态席面，格子就那么多。你硬塞超过容量的内容，既有的东西反而会被挤掉。与其一次灌一大堆，不如分时段、分批次地\"喂\"，留空间给消化和吸收。\n\n**二、选对材料比贪多更重要"}
+{"soc": "X90", "build": "BP", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "# 课堂小测验设计\n\n## 题目\n\n小明是小学三年级学生，他请AI助手\"帮忙写一篇作文\"。AI助手一口气写了500字，但小明发现里面\"好几处都是错的\"——\"有些句子读起来不像人说的话\"，还有\"几个字写得不清楚\"。\n\n小明问：\"为什么AI这么厉害还会犯错误？\"\n\n"}
+{"soc": "X90", "build": "BP2", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "我为什么要换？我为什么要编成问答？这两个理由之间有没有关系？哦——这两个理由**是同一个理由**，因为编成问答就自动需要\"换\"一个场景。所以\"换场景\"本身是目的还是手段？它**既是目的也是手段**。\n\n这意味着我可能选了一个不太好的场景，但自己还在依赖它——因为\"选场景\"就自动"}
+{"soc": "X90", "build": "BP2", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "根据上面的讨论，用图书馆的桌子来比喻大语言模型的\"上下文窗口\"——工作记忆——非常贴切。\n\n**给家长的三点建议：**\n\n**第一点：告诉孩子\"桌子就那么大\"**\n\n跟孩子解释：\"你脑子里有个小桌子，能记住的东西是有限的。就像图书馆那张桌子，再大的书也一次只能摊开这么多页。\" 让孩子明白"}
+{"soc": "X90", "build": "BP2", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "## 课堂小测验\n\n**题目：** 小明问：\"为什么你刚才说的话，过一会儿就忘了？\"\n\n**选项：**\n\nA. 因为桌子太小，装不下所有东西\nB. 桌子大的工作记忆会\"擦掉\"前面的内容，才能继续往下写\nC. 因为小明说话太快，模型来不及记住\nD. 因为模型没有耳朵"}
+{"soc": "X90", "build": "BP3", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "# 师生问答：上下文窗口的三个误解\n\n**小明：** 老师，我听说上下文窗口就是一张办公桌，那模型是不是像人一样，能\"记住\"前面说过的话？\n\n**老师：** 这个问题问得好。但其实这是个误解。你们把这座\"图书馆\"想象成一个**只能摊开这么多纸**的桌子——桌面上的每一张纸就是一个 token。"}
+{"soc": "X90", "build": "BP3", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "# 给家长的三点建议\n\n**一、不要把上下文窗口当成\"记忆力\"**\n\n孩子常以为模型像人一样能\"记住\"对话内容。其实它只是在一张不断变大的桌面上摊开纸——每次提问，它都在重新阅读当前摊在桌面上的所有文字，然后回答。它不会自动积累历史，模型只会从当前可见的文本里重建\"记忆\""}
+{"soc": "X90", "build": "BP3", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "# 课堂小测验：大语言模型的上下文窗口\n\n## 题目\n\n**阅读下面四段师生对话，回答问题。**\n\n**老师：** 同学们，我们刚才学了\"上下文窗口\"这个概念。现在我要考考你们，看看有没有真正听懂了。\n\n**老师提问：** 小明，请你用图书馆的比喻说说，什么是上下文窗口？\n\n**小明（回答）"}
+{"soc": "X90", "build": "BP4", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "## 课堂问答：大语言模型的上下文窗口\n\n**老师：** 同学们，今天我们来学一个新词——\"上下文窗口\"。谁能用图书馆的例子告诉我，什么是上下文窗口？\n\n**小明：** 老师，我懂了！就像图书馆的**书架**，书架格子是有限的，书放满了，就放不下了，这个格子数就是\"上下文窗口\"。\n\n**老师"}
+{"soc": "X90", "build": "BP4", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "## 给家长的三点建议\n\n**第一点：用图书馆比喻帮孩子理解\"容量有限\"**\n\n跟孩子聊 AI 的时候，可以拿图书馆打比方：\"AI  reading 需要把书搬到桌上才能看，桌子就那么大，放满了就得把旧书拿走。\" 这就是上下文窗口——模型一次能\"记住\"多少内容。告诉孩子这个限制，不是"}
+{"soc": "X90", "build": "BP4", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "## 课堂小测验：大语言模型的上下文窗口\n\n**题目（单选）：**\n\n小明做了一个实验：他把 5 本不同的书放在桌子上，桌子总容量有限。他先把所有的书放上去，然后翻到第一页，看完一页后再把那本书翻回来。\n\n**问题：** 在这个操作中，\"上下文窗口\"最可能指的是什么？\n\n-"}
+{"soc": "X90", "build": "BLR", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "好的，把这三个误解编成一段老师和同学之间的问答。\n\n---\n\n**图书馆里的问答**\n\n**老师：** 同学们，咱们班u7011 这块大白板又长又亮，它是谁在擦呢？\n\n**小雨：** 是图书馆管理员在擦吧？他擦一页，就记一页，擦完就忘了前一页？\n\n**老师"}
+{"soc": "X90", "build": "BLR", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "好的，按本轮要求，把上面的讨论总结成三点，直接给家长提建议。\n\n---\n\n**给家长的三句话**\n\n**第一，别指望它什么都记得。** 就像图书馆那本书，翻到哪页才读到哪页。孩子问起上次的事，它可能已经\"忘了\"。所以重要的答案要让它写下来，才是好工具。答得好用"}
+{"soc": "X90", "build": "BLR", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "# 课堂小测验：上下文窗口\n\n**题目：** 小明用大语言模型帮他写作文，他做了三件事：\n\n1. 先让模型读一段 2000 字的科普文章\n2. 再让模型根据这篇文章回答三个问题\n3. 最后让模型把答案整理成 300 字短文\n\n**问：** 下面"}
+{"soc": "X90", "build": "BLR", "turn": 7, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "7"}
+{"soc": "X90", "build": "BLR", "turn": 11, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "好的，直接给出正文。\n\n---\n\n**老师：** 同学们，现在我们来讨论一个关于\"上下文窗口\"的常见误解。谁来说说？\n\n**小明：** 老师，是不是说上下文窗口就是\"记不住东西\"？\n\n**老师：** 对，但原因不是它\"笨\"，而是**桌面只有那么大**。你一次只能摊开这么多书在桌上，"}
+{"soc": "X90", "build": "BLR", "turn": 12, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "好的，直接给出正文。\n\n---\n\n**给家长的三点建议：**\n\n**第一点：不要期望孩子\"什么都记住\"。** 就像我们刚才讨论的，孩子的书桌（注意力）只有那么大，一次只能摊开几本书。家长不要怪孩子\"记不住\"，而要帮他**清理桌面**——把不重要的东西收走，只留下真正要用的。\n\n"}
+{"soc": "X90", "build": "BLR", "turn": 13, "request": "LES2", "case": "turn6", "output": 160, "end": "length", "answer": "**课堂小测验：你的\"书桌\"够大吗？**\n\n**题目：** 小明放学回家，书包里装了语文课本、数学练习册、课外书、铅笔盒、一张画好的画。他的桌子只有一层抽屉，他应该先把什么放进抽屉里？为什么？\n\n**正确答案：** 先把**马上要用的、最重要的**东西放进去。\n\n**逐项解释：**\n\n**语文课本和数学练习册——先放。** 这两样是**明天还要交的**作业，属于\"高频使用\"的书，必须一直摊在桌上，随时要拿起来检查。\n\n**课外书——放远一点。** 这是**以后才翻**的书，虽然也是书，但不需要立刻摆在眼前。把它放到书架上层，等于\"把不"}
+{"soc": "X90", "build": "BLR", "turn": 14, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BLR", "turn": 18, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "## 老师和同学之间的问答\n\n**老师：** 同学们，咱们今天来聊聊\"上下文窗口\"这个话题。我这儿有一座大图书馆，你们可以把它想象成一张小小的书桌——书桌能同时摊开的书是有限的。\n\n**小明：** 老师，那\"书桌\"到底有多大？\n\n**老师：** 好问题！不同的\"书桌\"大小不一样。有的书桌特别小，"}
+{"soc": "X90", "build": "BLR", "turn": 19, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "## 给家长的三点建议\n\n**第一点：书桌大小决定能\"读\"多少书**\n\n上下文窗口就像一张书桌——再大的书桌也放不下所有书。模型一次只能处理固定长度的内容，超过这个长度，前面的内容会被\"挤掉\"。所以跟孩子对话时，**别一口气讲太长**，把话题分成小段，一段一段地聊，"}
+{"soc": "X90", "build": "BLR", "turn": 20, "request": "LES2", "case": "turn6", "output": 224, "end": "length", "answer": "## 课堂小测验\n\n**题目：** 小明拿着一张小小的书桌，桌上堆满了要读的书。现在请你判断下面三种说法，哪种是对的，哪种是容易搞错的？\n\n**选项一：** \"书桌越大，能放的书就越多，所以书桌越大越好。\"\n\n**选项二：** \"书从桌上拿走一本，桌上就空出一本的位置，可以换上新的一本。\"\n\n**选项三：** \"桌上同时摊开的书是有限的，放多了后面的书就得收起来。\"\n\n请写出你的判断，并说明理由。\n\n---\n\n## 标准答案与逐项解释\n\n**正确选项：选项三。**\n\n选项三描述的是上下文窗口的**真实行为**：书桌（上下文窗口）能同时摊开的页数是有限的，当新的内容进来时，最早放进去的书会被**从桌上拿走**，腾出位置给新的书。这就是\"先进先出\"的替换规则——**旧的先走，新的进来**。\n\n**选项一**是**容易产生误解的地方**。很多人以为\"书桌越大越好\"，但实际上书桌"}
+{"soc": "X90", "build": "BLR", "turn": 21, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BNR", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "好的，把三个常见误解编成一段老师和同学们之间的问答，让小学生也能听得懂。\n\n---\n\n**情境：放学铃响了，小学生小明没背书包直接走人。老师追在身后 separators 喊：\"铃声响了，你还没装书包呢！\"**\n\n**小明回头，一脸无所谓：**\n装什么？我已经把它消化进脑袋里了。脑子"}
+{"soc": "X90", "build": "BNR", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "好的，直接给家长三点建议，紧扣本题，不绕弯。\n\n---\n\n**第一点：别以为\"脑子装得下\"就等于\"已经学会了\"**\n\n小明那句\"消化进脑袋里\"听着像懂了，其实只是**感觉**，不是**事实**。\n\n在家怎么问？不要问\"学会了吗\"，而是让他**当场输出**：\"用自己的话讲"}
+{"soc": "X90", "build": "BNR", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "## 课堂小测验\n\n**题目：** 小明，老师现在要给你提一个挑战。我特别想考你\"理解\"和\"创造\"两种本领。我先给你看一样东西：「一个切开的苹果」。\n\n（小明盯着苹果，表情严肃。）\n\n**老师：** 现在，我要求你**用一级知识水平——即你刚刚学会的一年级内容**"}
+{"soc": "X90", "build": "BNR", "turn": 7, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BNR", "turn": 11, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "好的，下面是一段老师和同学们之间关于\"上下文窗口\"三个常见误解的问答对话，用图书馆的比喻贯穿始终：\n\n---\n\n**小明**：老师，我们上节课说那个\"笔记本\"会越写越小，可是我现在还没写完呢，它会不会就这么一直变小下去啊？\n\n**小红**：我猜不是的。你平时把它放在DEX抽屉里，"}
+{"soc": "X90", "build": "BNR", "turn": 12, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "好的，下面是给家长们的三点建议，紧扣我们刚才用图书馆比喻聊过的话题：\n\n**一、别担心\"格子会变小\"，这是正常现象**\n\n我们打比方，大脑像一座图书馆，书架的格子（上下文窗口）是有限的，书放完了就得擦掉旧的才能放新的。这就像你家的零钱包——钱花光了就得省着花，"}
+{"soc": "X90", "build": "BNR", "turn": 13, "request": "LES2", "case": "turn6", "output": 160, "end": "length", "answer": "## 课堂小测验：图书馆里的小读者\n\n**题目：** 小明是图书馆的小管理员，他负责把同学们\"写\"进图书馆的格子（上下文窗口）。一天，他收到一张长长的纸条，上面写了好多字，字密密麻麻像一群小蚂蚁。\n\n**问题：** 请你帮小明回答，下面哪个想法是对的？为什么？\n\n- **A.** 小明决定先写完整个长纸条，再把它\n- **B.** 小明担心\"写过的字会慢慢消失\"，想赶紧把重要内容记下来\n- **C.** 小明觉得\"格子不够用\"，想先把旧书擦掉\n\n---\n\n**逐项解释：**\n\n**A 选项——❌ 不对。** 纸条很长，小明想一口气写完"}
+{"soc": "X90", "build": "BNR", "turn": 14, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BNR", "turn": 18, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "## 课堂问答：把三个误解编成师生对话\n\n**老师**：同学们，咱们今天学完了\"大脑图书馆\"这个比喻。现在我要考考你们——光知道比喻可不行，还得能找出比喻哪里容易出错。\n\n**小明**：老师，我是不是要答错……\n\n**老师**：你尽管说，答对了奖励一颗/star，答错"}
+{"soc": "X90", "build": "BNR", "turn": 19, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "## 给家长的三点建议\n\n**第一点：别只当\"看故事的人\"**\n\n很多家长觉得，陪孩子读绘本、讲故事，读完就完了——\"知识已经装进脑袋了\"。那不对。故事不是看完就结束，它是一个过程，每一页里藏着小机关、小细节。如果你只把它当\"看故事\"的任务，孩子感受不到"}
+{"soc": "X90", "build": "BNR", "turn": 20, "request": "LES2", "case": "turn6", "output": 224, "end": "length", "answer": "## 课堂小测验：大脑图书馆里的\"桌面空间\"\n\n**题目：**\n\n小明用大脑这座\"图书馆\"来学数学。他发现，当桌上摊开的作业本（任务）越来越多时，他只能处理其中一两本，桌子一\"满\"，就装不下新的了。\n\n请你回答三个问题：\n\n1. 桌子的\"大小\"由什么决定？\n2. 如果桌子太小，但作业太多，怎么办？\n3. 下面哪种说法是对的？\n\n**A.** 桌子越大，一次能处理的\"作业\"就越多\n**B.** 桌子不管多小，都能把所有作业全摊开\n**C.** 桌子大小跟作业多少没关系\n\n---\n\n### 逐项解释\n\n**第1题：桌子的\"大小\"由什么决定？**\n\n桌子的\"大小\"由**上下文窗口**决定——就是你一次能\"看到\"并处理的文本总量。就像图书馆里，你能同时摊开翻阅的书桌面积是有限的。\n\n**第2题：桌子太小，作业太多，怎么办？**\n\n这就是**"}
+{"soc": "X90", "build": "BNR", "turn": 21, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BOR", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "我按你定的场景把这三个误解编成一段对话，里面有老师参与，情景也换成图书馆的例子。不过我注意到目前，对话里并没有直接提到模型，但是对话中间没有提及这个背景，是的，对话中间没有提及这个背景。\n\n---\n\n## 对话实录\n\n**同学：** 老师，我们上节课说那个\"AI\"它有多聪明，我回去"}
+{"soc": "X90", "build": "BOR", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "下面是按你要求收拢的三点家长建议，基于前面讨论的内容，用更生活化的语言来写。我会把\"上下文窗口\"换成\"记忆范围\"这样的通俗说法，并先简单回顾前面的场景——对话发生在**家庭书房**里，大人一边翻书页边答疑。\n\n---\n\n这三点建议。我口吻念出来会给一个小孩子听，所以要"}
+{"soc": "X90", "build": "BOR", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "我直接按你定的场景把这道小测验加上答案和逐项解释，算完成。\n\n---\n\n## 课堂小测验：给宠物兔取名字\n\n**情境：** 小兔子说\"我刚才听见有人喊我'小红'，那个声音好像是从厨房那\n\n---\n\n我先把\"上下文窗口\"这个技术概念，用一个**图书馆**的例子来讲明白，再把它"}
+{"soc": "X90", "build": "BOR", "turn": 7, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BOR", "turn": 11, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "## 课堂问答：三个常见误解\n\n**老师**：同学们，今天我们学了\"上下文窗口\"这个概念。谁来说说你的理解？\n\n**小明**：老师，我有个问题！我们上语文课，老师说我们的大脑像图书馆，能记住的东西其实装不了太多。那这个\"上下文窗口\"是不是就是说，我们一次只能看那么多书？\n\n**老师**："}
+{"soc": "X90", "build": "BOR", "turn": 12, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "## 给家长的三点建议\n\n**第一点：别贪多，一次只读一本**\n\n就像那张书桌，摊开的纸张有限。告诉孩子，不管学习还是做事，**一次只专注一件事**，别同时想着五颜六色的事情。\n\n**第二点：重要的内容，自己抄下来**\n\n上下文窗口再大，也有装满的时候。遇到重要的知识点、重要的"}
+{"soc": "X90", "build": "BOR", "turn": 13, "request": "LES2", "case": "turn6", "output": 160, "end": "length", "answer": "## 课堂小测验：上下文窗口\n\n**题目**：小明拿着一张书桌，桌上摊开着一本正在读的书。他一边读，一边用便签纸记下自己\"正在思考的问题\"。但便签纸只有这么多，书桌也只有一张那么大。请判断以下说法，哪个是对的，为什么？\n\n**选项A**：书桌能放下所有想读的书，因为桌子可以无限变大。\n\n**选项B**：小明每次只能摊开一本书，桌上的便签纸也够用，因为书桌够大。\n\n**选项C**：小明不能同时把整本书所有内容都摊开，他的便签纸只够记下暂时需要处理的问题，而且书桌大小是有限的。\n\n**正确答案是C。**\n\n逐项解释如下：\n\n"}
+{"soc": "X90", "build": "BOR", "turn": 14, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BOR", "turn": 18, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "# 老师和同学们关于\"魔法图书馆\"的问答\n\n想象教室里，老师拿着一个**小书包**当比喻，给同学们讲\"上下文窗口\"。\n\n## 🎒 核心类比\n\n- **书包** = 上下文窗口（能装多少东西）\n- **每本书** = 一段对话记录或文档\n- **书包满了** = 上下文被塞"}
+{"soc": "X90", "build": "BOR", "turn": 19, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "# 给家长的三点建议\n\n围绕\"魔法图书馆\"这个比喻，把技术概念翻译成家长能听懂的话：\n\n## 建议一：书包有大小，别贪心\n\n**跟孩子说：**\"你的小书包只能装几本书，装满了就必须把旧的拿出来才能放新的。\"\n\n**对应技术点：** 上下文窗口容量有限\n\n**家长注意：** "}
+{"soc": "X90", "build": "BOR", "turn": 20, "request": "LES2", "case": "turn6", "output": 224, "end": "length", "answer": "# 课堂小测验：\"魔法图书馆\"小侦探\n\n## 📝 题目\n\n小明问：\"老师，我写作业的时候，能不能把前面写的内容一直留着？\"\n\n请你判断——**书包能装多少东西，就是上下文窗口的大小**。\n\n这句话对不对？为什么？\n\n## ✅ 正确答案：对\n\n**书包** = 上下文窗口（能装多少内容）\n**每本书** = 一段对话记录或一份文档\n**桌子满了** = 上下文被塞满时的\"旧书被拿走\"\n\n## 🔍 逐项解释\n\n**对的原因：**\n- 书包容量有限 → 上下文窗口有 Token 上限\n- 每放一本书 → 每次对话消耗 Token\n- 满了要扔旧的 → 历史长时必须压缩或丢弃\n- 扔哪本由模型决定 → 模型\"认为\"重要该\"记住\"\n\n**容易误解的三点：**\n\n**误解一：「我所有问题都放在一个图书馆里问」**\n→ 更大问题塞更大桌子，而桌子是**共享**的"}
+{"soc": "X90", "build": "BOR", "turn": 21, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BPR", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "## 图书馆里的例子\n\n想象你面前有一间**图书馆**，里面有一本最大的故事书，馆里还有几张中间桌子——每张桌子就是一个\"对话\"。\n\n- **图书容量**：相当于每个对话能携带的**文字量**。就像图书馆在一层有一个**书架**，架子上能放多少书，就决定了它能记住多少历史。\n- **桌子"}
+{"soc": "X90", "build": "BPR", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "# 给家长的三点建议\n\n前面我们用了**图书馆**这个比喻来解释上下文窗口：\n\n- **书架容量** = 模型一次能处理的总文字量\n- **桌子** = 一个对话\n- **桌上的文件** = 你正在讨论的内容\n\n基于这个理解，以下是三条建议：\n\n---\n\n## 建议一：重要的事，不要让它\"写"}
+{"soc": "X90", "build": "BPR", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "# 课堂小测验：大语言模型的上下文窗口\n\n## 题目\n\n小明用AI助手完成了一道数学应用题。整个对话持续了40分钟，其中他输了6次答案，模型每次都优先说\"我想一下\"然后给出部分结论。小明发现这些中间结论在事后都被模型推翻了，但每次最终答案都是自己验证过的。他困惑地问：\"老师"}
+{"soc": "X90", "build": "BPR", "turn": 7, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BPR", "turn": 11, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "## 课堂问答：上下文窗口的三个常见误解\n\n**小明**：老师，我听说上下文窗口就是一张桌子，那它是不是越大越好？\n\n**老师**：问得好。想象一下，你面前有一张**大桌子**，桌上堆满了你正在读的书。这张桌子就是你**此刻能看到的全部内容**——你正对话的文本、之前的输出、你还没"}
+{"soc": "X90", "build": "BPR", "turn": 12, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "## 给家长的三点建议\n\n**第一点：桌子有大小，别指望它装下所有东西**\n\n上下文窗口就像一张**有限的桌子**——它一次只能摊开那么多东西。你持续往上面送东西，它迟早会满。满了就得**把旧的收进抽屉**，而不是假装看不见。所以，判断一段对话该不该\"记住\"，不看它"}
+{"soc": "X90", "build": "BPR", "turn": 13, "request": "LES2", "case": "turn6", "output": 160, "end": "length", "answer": "## 课堂小测验\n\n**题目：** 小明对老师说：\"我刚才读了一本书，但读到一半就忘了后面写了什么。\"\n\n老师问：\"那你记得前面读的内容吗？\"\n\n小明说：\"当然记得，我每页都记得！我**一页一页**地读下去的。\"\n\n**请判断以下说法是否正确，并说明理由：**\n\n**A. 上下文窗口就像一张桌子，有大小限制，装满了就得把旧的收进抽屉。**\n\n**B. 模型会记住所有看过的内容，只是输出长度有限。**\n\n**C. 上下文窗口即时覆盖当前对话内容，离开则\"无状态\"。**\n\n---\n\n### 逐项解释\n\n**A 是正确的。**\n\n桌子就是**此刻能看到的全部内容"}
+{"soc": "X90", "build": "BPR", "turn": 14, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BPR", "turn": 18, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "## 师生问答：上下文窗口\n\n**小明**：老师，我们上次按老师说的把\"上下文窗口\"记成\"笔记本\"了，可笔记本那么小，装得下多少东西啊？\n\n**老师**：这个问题问得好。谁再说\"上下文窗口\"，我就罚他抄《滚动目录》里的摘句。\n\n**小红**：那为什么不能一直"}
+{"soc": "X90", "build": "BPR", "turn": 19, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "## 给家长的三点建议\n\n**一、用\"书架\"而不是\"笔记本\"来给孩子讲**\n\n孩子最容易把上下文窗口理解成\"一个能装东西的容器\"。下次跟他聊，别再说\"笔记本\"，换成**图书馆里一排书架**——层数是固定的，书放完了，后面的就塞不进去。这个画面一换，孩子自己就能摸"}
+{"soc": "X90", "build": "BPR", "turn": 20, "request": "LES2", "case": "turn6", "output": 224, "end": "length", "answer": "## 课堂小测验\n\n**题目**：小明拿着一张**课桌**来整理全班同学的**作文本**。他面前有一张**课桌**，桌上只能放下有限的作文本，手里握着一支**笔**。请判断下面三种说法，哪种是对的，哪种是容易搞错的，并说明理由。\n\n**说法一**：课桌的容量决定了小明一次能摊开多少本作文本。\n\n**说法二**：笔代表小明的聪明和记忆，作文本代表他当前的上下文窗口。\n\n**说法三**：做完那叠作业，小明脑子里记下的东西都还在，下次打开，一眼就能看见。\n\n**逐项解释**\n\n**说法一是对的。** 课桌容量就是上下文窗口——它决定了一次能处理多少文本。桌子的容量固定，摊开的空间就固定，超出容量的部分只能收进抽屉。\n\n**说法二是对的。** 笔是正在完成的动作，手是物理状态，也就是\"现在能不能做\"。手抖、拿错书，物理上做不了，但笔还在，"}
+{"soc": "X90", "build": "BPR", "turn": 21, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BLmath", "turn": 1, "request": "LES2", "case": "books", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BLmath", "turn": 2, "request": "LES2", "case": "coins", "output": 1, "end": "im_end", "answer": "7"}
+{"soc": "X90", "build": "BLmath", "turn": 3, "request": "LES2", "case": "add", "output": 2, "end": "im_end", "answer": "12"}
+{"soc": "X90", "build": "BLmath", "turn": 4, "request": "LES2", "case": "multiply", "output": 2, "end": "im_end", "answer": "42"}
+{"soc": "X90", "build": "BLmath", "turn": 5, "request": "LES2", "case": "oranges", "output": 2, "end": "im_end", "answer": "14"}
+{"soc": "X90", "build": "BLmath", "turn": 6, "request": "LES2", "case": "zero", "output": 1, "end": "im_end", "answer": "0"}
+{"soc": "X90", "build": "BLmath", "turn": 7, "request": "LES2", "case": "sum", "output": 2, "end": "im_end", "answer": "45"}
+{"soc": "X90", "build": "BLmath", "turn": 8, "request": "LES2", "case": "take", "output": 2, "end": "im_end", "answer": "13"}
+{"soc": "X90", "build": "BLmath", "turn": 9, "request": "LES2", "case": "pairs", "output": 2, "end": "im_end", "answer": "24"}
+{"soc": "X90", "build": "BLmath", "turn": 10, "request": "LES2", "case": "change", "output": 2, "end": "im_end", "answer": "11"}
+{"soc": "X90", "build": "BLmath", "turn": 11, "request": "LES2", "case": "divide", "output": 1, "end": "im_end", "answer": "9"}
+{"soc": "X90", "build": "BLmath", "turn": 12, "request": "LES2", "case": "return", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BLmath", "turn": 13, "request": "Top-8", "case": "books", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BLmath", "turn": 14, "request": "Top-8", "case": "coins", "output": 1, "end": "im_end", "answer": "7"}
+{"soc": "X90", "build": "BLmath", "turn": 15, "request": "Top-8", "case": "add", "output": 2, "end": "im_end", "answer": "12"}
+{"soc": "X90", "build": "BLmath", "turn": 16, "request": "Top-8", "case": "multiply", "output": 2, "end": "im_end", "answer": "42"}
+{"soc": "X90", "build": "BLmath", "turn": 17, "request": "Top-8", "case": "oranges", "output": 2, "end": "im_end", "answer": "14"}
+{"soc": "X90", "build": "BLmath", "turn": 18, "request": "Top-8", "case": "zero", "output": 1, "end": "im_end", "answer": "0"}
+{"soc": "X90", "build": "BLmath", "turn": 19, "request": "Top-8", "case": "sum", "output": 2, "end": "im_end", "answer": "45"}
+{"soc": "X90", "build": "BLmath", "turn": 20, "request": "Top-8", "case": "take", "output": 2, "end": "im_end", "answer": "13"}
+{"soc": "X90", "build": "BLmath", "turn": 21, "request": "Top-8", "case": "pairs", "output": 2, "end": "im_end", "answer": "24"}
+{"soc": "X90", "build": "BLmath", "turn": 22, "request": "Top-8", "case": "change", "output": 2, "end": "im_end", "answer": "11"}
+{"soc": "X90", "build": "BLmath", "turn": 23, "request": "Top-8", "case": "divide", "output": 1, "end": "im_end", "answer": "9"}
+{"soc": "X90", "build": "BLmath", "turn": 24, "request": "Top-8", "case": "return", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BMmath", "turn": 1, "request": "LES2", "case": "books", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BMmath", "turn": 2, "request": "LES2", "case": "coins", "output": 1, "end": "im_end", "answer": "7"}
+{"soc": "X90", "build": "BMmath", "turn": 3, "request": "LES2", "case": "add", "output": 2, "end": "im_end", "answer": "12"}
+{"soc": "X90", "build": "BMmath", "turn": 4, "request": "LES2", "case": "multiply", "output": 2, "end": "im_end", "answer": "42"}
+{"soc": "X90", "build": "BMmath", "turn": 5, "request": "LES2", "case": "oranges", "output": 2, "end": "im_end", "answer": "14"}
+{"soc": "X90", "build": "BMmath", "turn": 6, "request": "LES2", "case": "zero", "output": 1, "end": "im_end", "answer": "0"}
+{"soc": "X90", "build": "BMmath", "turn": 7, "request": "LES2", "case": "sum", "output": 2, "end": "im_end", "answer": "45"}
+{"soc": "X90", "build": "BMmath", "turn": 8, "request": "LES2", "case": "take", "output": 2, "end": "im_end", "answer": "13"}
+{"soc": "X90", "build": "BMmath", "turn": 9, "request": "LES2", "case": "pairs", "output": 2, "end": "im_end", "answer": "24"}
+{"soc": "X90", "build": "BMmath", "turn": 10, "request": "LES2", "case": "change", "output": 2, "end": "im_end", "answer": "11"}
+{"soc": "X90", "build": "BMmath", "turn": 11, "request": "LES2", "case": "divide", "output": 1, "end": "im_end", "answer": "9"}
+{"soc": "X90", "build": "BMmath", "turn": 12, "request": "LES2", "case": "return", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BMmath", "turn": 13, "request": "Top-8", "case": "books", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BMmath", "turn": 14, "request": "Top-8", "case": "coins", "output": 1, "end": "im_end", "answer": "7"}
+{"soc": "X90", "build": "BMmath", "turn": 15, "request": "Top-8", "case": "add", "output": 2, "end": "im_end", "answer": "12"}
+{"soc": "X90", "build": "BMmath", "turn": 16, "request": "Top-8", "case": "multiply", "output": 2, "end": "im_end", "answer": "42"}
+{"soc": "X90", "build": "BMmath", "turn": 17, "request": "Top-8", "case": "oranges", "output": 2, "end": "im_end", "answer": "14"}
+{"soc": "X90", "build": "BMmath", "turn": 18, "request": "Top-8", "case": "zero", "output": 1, "end": "im_end", "answer": "0"}
+{"soc": "X90", "build": "BMmath", "turn": 19, "request": "Top-8", "case": "sum", "output": 2, "end": "im_end", "answer": "45"}
+{"soc": "X90", "build": "BMmath", "turn": 20, "request": "Top-8", "case": "take", "output": 2, "end": "im_end", "answer": "13"}
+{"soc": "X90", "build": "BMmath", "turn": 21, "request": "Top-8", "case": "pairs", "output": 2, "end": "im_end", "answer": "24"}
+{"soc": "X90", "build": "BMmath", "turn": 22, "request": "Top-8", "case": "change", "output": 2, "end": "im_end", "answer": "11"}
+{"soc": "X90", "build": "BMmath", "turn": 23, "request": "Top-8", "case": "divide", "output": 1, "end": "im_end", "answer": "9"}
+{"soc": "X90", "build": "BMmath", "turn": 24, "request": "Top-8", "case": "return", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BNmath", "turn": 1, "request": "LES2", "case": "books", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BNmath", "turn": 2, "request": "LES2", "case": "coins", "output": 1, "end": "im_end", "answer": "7"}
+{"soc": "X90", "build": "BNmath", "turn": 3, "request": "LES2", "case": "add", "output": 2, "end": "im_end", "answer": "12"}
+{"soc": "X90", "build": "BNmath", "turn": 4, "request": "LES2", "case": "multiply", "output": 2, "end": "im_end", "answer": "42"}
+{"soc": "X90", "build": "BNmath", "turn": 5, "request": "LES2", "case": "oranges", "output": 2, "end": "im_end", "answer": "14"}
+{"soc": "X90", "build": "BNmath", "turn": 6, "request": "LES2", "case": "zero", "output": 1, "end": "im_end", "answer": "0"}
+{"soc": "X90", "build": "BNmath", "turn": 7, "request": "LES2", "case": "sum", "output": 2, "end": "im_end", "answer": "45"}
+{"soc": "X90", "build": "BNmath", "turn": 8, "request": "LES2", "case": "take", "output": 2, "end": "im_end", "answer": "13"}
+{"soc": "X90", "build": "BNmath", "turn": 9, "request": "LES2", "case": "pairs", "output": 2, "end": "im_end", "answer": "24"}
+{"soc": "X90", "build": "BNmath", "turn": 10, "request": "LES2", "case": "change", "output": 2, "end": "im_end", "answer": "11"}
+{"soc": "X90", "build": "BNmath", "turn": 11, "request": "LES2", "case": "divide", "output": 1, "end": "im_end", "answer": "9"}
+{"soc": "X90", "build": "BNmath", "turn": 12, "request": "LES2", "case": "return", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BNmath", "turn": 13, "request": "Top-8", "case": "books", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BNmath", "turn": 14, "request": "Top-8", "case": "coins", "output": 1, "end": "im_end", "answer": "7"}
+{"soc": "X90", "build": "BNmath", "turn": 15, "request": "Top-8", "case": "add", "output": 2, "end": "im_end", "answer": "12"}
+{"soc": "X90", "build": "BNmath", "turn": 16, "request": "Top-8", "case": "multiply", "output": 2, "end": "im_end", "answer": "42"}
+{"soc": "X90", "build": "BNmath", "turn": 17, "request": "Top-8", "case": "oranges", "output": 2, "end": "im_end", "answer": "14"}
+{"soc": "X90", "build": "BNmath", "turn": 18, "request": "Top-8", "case": "zero", "output": 1, "end": "im_end", "answer": "0"}
+{"soc": "X90", "build": "BNmath", "turn": 19, "request": "Top-8", "case": "sum", "output": 2, "end": "im_end", "answer": "45"}
+{"soc": "X90", "build": "BNmath", "turn": 20, "request": "Top-8", "case": "take", "output": 2, "end": "im_end", "answer": "13"}
+{"soc": "X90", "build": "BNmath", "turn": 21, "request": "Top-8", "case": "pairs", "output": 2, "end": "im_end", "answer": "24"}
+{"soc": "X90", "build": "BNmath", "turn": 22, "request": "Top-8", "case": "change", "output": 2, "end": "im_end", "answer": "11"}
+{"soc": "X90", "build": "BNmath", "turn": 23, "request": "Top-8", "case": "divide", "output": 1, "end": "im_end", "answer": "9"}
+{"soc": "X90", "build": "BNmath", "turn": 24, "request": "Top-8", "case": "return", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BOmath", "turn": 1, "request": "LES2", "case": "books", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BOmath", "turn": 2, "request": "LES2", "case": "coins", "output": 1, "end": "im_end", "answer": "7"}
+{"soc": "X90", "build": "BOmath", "turn": 3, "request": "LES2", "case": "add", "output": 2, "end": "im_end", "answer": "12"}
+{"soc": "X90", "build": "BOmath", "turn": 4, "request": "LES2", "case": "multiply", "output": 2, "end": "im_end", "answer": "42"}
+{"soc": "X90", "build": "BOmath", "turn": 5, "request": "LES2", "case": "oranges", "output": 2, "end": "im_end", "answer": "14"}
+{"soc": "X90", "build": "BOmath", "turn": 6, "request": "LES2", "case": "zero", "output": 1, "end": "im_end", "answer": "0"}
+{"soc": "X90", "build": "BOmath", "turn": 7, "request": "LES2", "case": "sum", "output": 2, "end": "im_end", "answer": "45"}
+{"soc": "X90", "build": "BOmath", "turn": 8, "request": "LES2", "case": "take", "output": 2, "end": "im_end", "answer": "13"}
+{"soc": "X90", "build": "BOmath", "turn": 9, "request": "LES2", "case": "pairs", "output": 2, "end": "im_end", "answer": "24"}
+{"soc": "X90", "build": "BOmath", "turn": 10, "request": "LES2", "case": "change", "output": 2, "end": "im_end", "answer": "11"}
+{"soc": "X90", "build": "BOmath", "turn": 11, "request": "LES2", "case": "divide", "output": 1, "end": "im_end", "answer": "9"}
+{"soc": "X90", "build": "BOmath", "turn": 12, "request": "LES2", "case": "return", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BOmath", "turn": 13, "request": "Top-8", "case": "books", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BOmath", "turn": 14, "request": "Top-8", "case": "coins", "output": 1, "end": "im_end", "answer": "7"}
+{"soc": "X90", "build": "BOmath", "turn": 15, "request": "Top-8", "case": "add", "output": 2, "end": "im_end", "answer": "12"}
+{"soc": "X90", "build": "BOmath", "turn": 16, "request": "Top-8", "case": "multiply", "output": 2, "end": "im_end", "answer": "42"}
+{"soc": "X90", "build": "BOmath", "turn": 17, "request": "Top-8", "case": "oranges", "output": 2, "end": "im_end", "answer": "14"}
+{"soc": "X90", "build": "BOmath", "turn": 18, "request": "Top-8", "case": "zero", "output": 1, "end": "im_end", "answer": "0"}
+{"soc": "X90", "build": "BOmath", "turn": 19, "request": "Top-8", "case": "sum", "output": 2, "end": "im_end", "answer": "45"}
+{"soc": "X90", "build": "BOmath", "turn": 20, "request": "Top-8", "case": "take", "output": 2, "end": "im_end", "answer": "13"}
+{"soc": "X90", "build": "BOmath", "turn": 21, "request": "Top-8", "case": "pairs", "output": 2, "end": "im_end", "answer": "24"}
+{"soc": "X90", "build": "BOmath", "turn": 22, "request": "Top-8", "case": "change", "output": 2, "end": "im_end", "answer": "11"}
+{"soc": "X90", "build": "BOmath", "turn": 23, "request": "Top-8", "case": "divide", "output": 1, "end": "im_end", "answer": "9"}
+{"soc": "X90", "build": "BOmath", "turn": 24, "request": "Top-8", "case": "return", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BPmath", "turn": 1, "request": "LES2", "case": "books", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BPmath", "turn": 2, "request": "LES2", "case": "coins", "output": 1, "end": "im_end", "answer": "7"}
+{"soc": "X90", "build": "BPmath", "turn": 3, "request": "LES2", "case": "add", "output": 2, "end": "im_end", "answer": "12"}
+{"soc": "X90", "build": "BPmath", "turn": 4, "request": "LES2", "case": "multiply", "output": 2, "end": "im_end", "answer": "42"}
+{"soc": "X90", "build": "BPmath", "turn": 5, "request": "LES2", "case": "oranges", "output": 2, "end": "im_end", "answer": "14"}
+{"soc": "X90", "build": "BPmath", "turn": 6, "request": "LES2", "case": "zero", "output": 1, "end": "im_end", "answer": "0"}
+{"soc": "X90", "build": "BPmath", "turn": 7, "request": "LES2", "case": "sum", "output": 2, "end": "im_end", "answer": "45"}
+{"soc": "X90", "build": "BPmath", "turn": 8, "request": "LES2", "case": "take", "output": 2, "end": "im_end", "answer": "13"}
+{"soc": "X90", "build": "BPmath", "turn": 9, "request": "LES2", "case": "pairs", "output": 2, "end": "im_end", "answer": "24"}
+{"soc": "X90", "build": "BPmath", "turn": 10, "request": "LES2", "case": "change", "output": 2, "end": "im_end", "answer": "11"}
+{"soc": "X90", "build": "BPmath", "turn": 11, "request": "LES2", "case": "divide", "output": 1, "end": "im_end", "answer": "9"}
+{"soc": "X90", "build": "BPmath", "turn": 12, "request": "LES2", "case": "return", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BPmath", "turn": 13, "request": "Top-8", "case": "books", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BPmath", "turn": 14, "request": "Top-8", "case": "coins", "output": 1, "end": "im_end", "answer": "7"}
+{"soc": "X90", "build": "BPmath", "turn": 15, "request": "Top-8", "case": "add", "output": 2, "end": "im_end", "answer": "12"}
+{"soc": "X90", "build": "BPmath", "turn": 16, "request": "Top-8", "case": "multiply", "output": 2, "end": "im_end", "answer": "42"}
+{"soc": "X90", "build": "BPmath", "turn": 17, "request": "Top-8", "case": "oranges", "output": 2, "end": "im_end", "answer": "14"}
+{"soc": "X90", "build": "BPmath", "turn": 18, "request": "Top-8", "case": "zero", "output": 1, "end": "im_end", "answer": "0"}
+{"soc": "X90", "build": "BPmath", "turn": 19, "request": "Top-8", "case": "sum", "output": 2, "end": "im_end", "answer": "45"}
+{"soc": "X90", "build": "BPmath", "turn": 20, "request": "Top-8", "case": "take", "output": 2, "end": "im_end", "answer": "13"}
+{"soc": "X90", "build": "BPmath", "turn": 21, "request": "Top-8", "case": "pairs", "output": 2, "end": "im_end", "answer": "24"}
+{"soc": "X90", "build": "BPmath", "turn": 22, "request": "Top-8", "case": "change", "output": 2, "end": "im_end", "answer": "11"}
+{"soc": "X90", "build": "BPmath", "turn": 23, "request": "Top-8", "case": "divide", "output": 1, "end": "im_end", "answer": "9"}
+{"soc": "X90", "build": "BPmath", "turn": 24, "request": "Top-8", "case": "return", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "9035", "build": "BLnap", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "好的！下面是一段发生在图书馆里的师生对话，老师用简单、有趣的方式向同学们解释\"上下文窗口\"这个概念。\n\n### 📚 一、老师开场\n\n老师：同学们，今天我们要在一个大图书馆里读\"大语言模型\"这本书。现在，图书馆里有一排超长的长桌，供我们摊开书本进行阅读。\n\n学生：老师，我们"}
+{"soc": "9035", "build": "BLnap", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "### 📋 给家长的三点建议\n\n**第一点：用\"书桌\"帮孩子理解抽象概念**\n\n与孩子聊天时，可以拿一张真实的桌子，在上面摊开几本书，一边展示书本的摆放占位，一边借用\"书桌\"比喻讲\"上下文窗口\"。再比如下次看到干净的长桌，请孩子观察\"长桌能不能放够你的"}
+{"soc": "9035", "build": "BLnap", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "### 📝 课堂小测验：大语言模型的\"上下文窗口\"\n\n**题目：**\n\n小明是小学四年级学生，他正在用平板阅读《科学探索》杂志。杂志的长桌面代表\"上下文窗口\"，桌上能同时摊开多少本书就代表能处理多少信息。\n\n请根据以下情况回答问题：\n\n平板的桌面固定，长120厘米"}
+{"soc": "9035", "build": "BLnap", "turn": 7, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BLnap2", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "好的，下面是一段老师和同学之间的问答，把三个常见误解编成对话，场景设定在图书馆里，面向小学生。\n\n---\n\n**老师：** 同学们，咱们班这个\"大图书馆\"——就是你们每次能记住多少话的那个\"书架\"——今天咱们来聊聊它。你们有没有发现，如果一次听太多故事，会记不住？\n\n**小雨：** "}
+{"soc": "X90", "build": "BLnap2", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "根据上面的讨论内容，以下是面向家长的三点建议：\n\n**第一点：理解\"上下文窗口\"的本质——它是有限的，不是无限的。** 就像图书馆的书架一层一层，每层能放的书是有限的。AI 能\"记住\"的内容有上限，不是越大越好。家长可以跟孩子说：\"你跟 AI 讲故事，它只能记住前面一部分，就像你们上课听讲"}
+{"soc": "X90", "build": "BLnap2", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "# 课堂小测验：大语言模型的上下文窗口\n\n## 题目\n\n**阅读下面这段对话，回答问题：**\n\n> 老师：\"同学们，你们班有个'大图书馆'，它一层一层地摆着书。今天咱们来聊聊它——你能同时摊开多少'纸'？\"\n>\n> 小雨：\"老师，我猜是越多越好，对吧？"}
+{"soc": "X90", "build": "BLnap2", "turn": 7, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "5"}
+{"soc": "X90", "build": "BPnap2", "turn": 4, "request": "LES2", "case": "turn4", "output": 80, "end": "length", "answer": "# 一段师生问答：澄清三个常见误解\n\n## 场景设定\n\n老师站在讲台上，面对一群小学生，把\"上下文窗口\"通俗地解释为\"能放在桌上多少东西\"——桌子有多大，能同时摊开多少材料。\n\n## 对话正文\n\n老师：\"好，现在你们都知道上下文窗口是'桌子上能放多少东西'。那我想问你们"}
+{"soc": "X90", "build": "BPnap2", "turn": 5, "request": "LES2", "case": "turn5", "output": 80, "end": "length", "answer": "# 给家长的三点建议\n\n前面我们讨论的是大语言模型的\"上下文窗口\"——就是它正在摊开的\"桌子\"，桌子有多大，决定了能同时处理多少材料。\n\n基于这个比喻，我给您三点阶段性建议：\n\n**第一，先关心\"桌子是不是搬得动\"。** 如果您有家庭背景要补充，跟人聊起来会把上下文全部一次性信息塞"}
+{"soc": "X90", "build": "BPnap2", "turn": 6, "request": "LES2", "case": "turn6", "output": 80, "end": "length", "answer": "# 课堂小测验：大语言模型的上下文窗口\n\n## 题目\n\n**阅读下面四段对话，回答问题：**\n\n小明对 AI 助手说：\"帮我记住我昨天说过的话，明天继续昨天的话题。\"\n\nAI 助手回答：\"没问题，我会把这段内容记下来。\"\n\n第二天，小明又说：\"接着昨天的话题往下讲。\"\n\nAI 助手"}
+{"soc": "X90", "build": "BPnap2", "turn": 7, "request": "LES2", "case": "short", "output": 1, "end": "im_end", "answer": "5"}

@@ -1,0 +1,150 @@
+start
+ready gpu=Maleoon 916B init=421.14
+loading thinker experts=2
+model=5392.2
+prime=6392.8
+synth_init=3194.0
+frame=0 audio=522.45 prefill=1454.85 decode=864.58 listen=0 interrupt=0 final=0 tokens=2 at=2842.74 text=嗯，
+talk=0 codes=0 ms=140.23
+frame=1 audio=184.21 prefill=1177.13 decode=1038.70 listen=0 interrupt=0 final=0 tokens=4 at=5058.68 text=、嗯 ,
+talk=1 codes=25 ms=903.77
+frame=2 audio=200.20 prefill=1357.31 decode=416.11 listen=0 interrupt=0 final=1 tokens=1 at=6832.19 text=
+talk=2 codes=24 ms=1211.40
+mel=2 frames=50 ms=3847.57
+synth=2 samples=24000 rms=0.086908 ms=2155.75 at=12993.13
+frame=3 audio=266.70 prefill=3459.93 decode=3299.59 listen=0 interrupt=0 final=0 tokens=2 at=13591.80 text=嗯，
+talk=3 codes=7 ms=365.63
+mel=2 frames=48 ms=4502.26
+synth=2 samples=26880 rms=0.102805 ms=1214.53 at=16554.28
+frame=4 audio=305.67 prefill=2477.70 decode=1164.70 listen=0 interrupt=0 final=0 tokens=4 at=17234.32 text=可以的， 在
+talk=4 codes=25 ms=839.26
+frame=5 audio=381.21 prefill=1358.19 decode=1811.00 listen=0 interrupt=0 final=0 tokens=3 at=20403.63 text=你的那家
+mel=4 frames=50 ms=3110.14
+talk=5 codes=25 ms=1129.80
+synth=4 samples=24000 rms=0.068351 ms=1783.42 at=22967.41
+mel=5 frames=50 ms=3842.32
+frame=6 audio=498.42 prefill=4257.40 decode=916.89 listen=0 interrupt=0 final=0 tokens=2 at=25578.04 text=人起的
+synth=5 samples=24000 rms=0.065188 ms=1132.67 at=26508.72
+talk=6 codes=25 ms=1076.92
+frame=7 audio=542.07 prefill=2125.01 decode=1531.01 listen=0 interrupt=0 final=0 tokens=3 at=29234.20 text=美，我
+mel=6 frames=50 ms=2592.68
+synth=6 samples=24000 rms=0.089720 ms=1289.53 at=30537.41
+talk=7 codes=25 ms=1316.48
+frame=8 audio=434.70 prefill=2181.35 decode=1613.26 listen=0 interrupt=0 final=0 tokens=3 at=33028.93 text=们那里在
+mel=7 frames=50 ms=2548.95
+synth=7 samples=24000 rms=0.088107 ms=1224.53 at=34324.50
+talk=8 codes=25 ms=1331.91
+mel=8 frames=50 ms=2614.82
+frame=9 audio=712.38 prefill=2495.84 decode=1626.73 listen=0 interrupt=0 final=1 tokens=3 at=37151.63 text=的。
+synth=8 samples=24000 rms=0.031154 ms=1302.02 at=38277.97
+talk=9 codes=24 ms=1482.51
+frame=10 audio=589.05 prefill=2212.28 decode=1567.31 listen=0 interrupt=0 final=0 tokens=3 at=40931.32 text=你说继续打
+mel=9 frames=50 ms=3031.92
+talk=10 codes=25 ms=1172.73
+synth=9 samples=24000 rms=0.123871 ms=2219.64 at=43885.95
+mel=9 frames=12 ms=6476.89
+synth=9 samples=9600 rms=0.082657 ms=1646.80 at=46758.13
+frame=11 audio=595.18 prefill=4428.59 decode=2383.32 listen=0 interrupt=0 final=0 tokens=3 at=47743.32 text=我哈。
+talk=11 codes=25 ms=1091.04
+mel=10 frames=44 ms=3778.31
+synth=10 samples=21120 rms=0.000688 ms=1804.79 at=50694.44
+frame=12 audio=628.52 prefill=4245.40 decode=856.13 listen=0 interrupt=0 final=1 tokens=1 at=52844.98 text=
+mel=11 frames=50 ms=4172.59
+talk=12 codes=25 ms=1243.35
+synth=11 samples=24000 rms=0.000010 ms=1499.53 at=54561.85
+mel=12 frames=50 ms=3069.70
+frame=13 audio=622.69 prefill=3159.80 decode=2516.18 listen=0 interrupt=0 final=0 tokens=2 at=58521.09 text=嗯，
+talk=13 codes=7 ms=478.01
+synth=12 samples=24000 rms=0.000009 ms=2407.56 at=59565.90
+mel=12 frames=6 ms=6882.50
+synth=12 samples=6720 rms=0.000008 ms=647.12 at=61618.25
+frame=14 audio=653.88 prefill=3109.38 decode=857.93 listen=0 interrupt=0 final=0 tokens=3 at=62488.52 text=你看着呢
+talk=14 codes=25 ms=821.40
+mel=14 frames=50 ms=2508.34
+frame=15 audio=639.15 prefill=1382.63 decode=2293.95 listen=0 interrupt=0 final=0 tokens=5 at=66165.18 text=没？诶，
+synth=14 samples=24000 rms=0.062753 ms=1108.17 at=66926.68
+talk=15 codes=25 ms=1129.24
+frame=16 audio=711.21 prefill=2337.15 decode=844.17 listen=0 interrupt=0 final=0 tokens=1 at=69346.59 text=那
+mel=15 frames=50 ms=2841.14
+talk=16 codes=25 ms=1264.79
+synth=15 samples=24000 rms=0.065670 ms=1758.07 at=71893.88
+mel=16 frames=50 ms=3637.36
+frame=17 audio=794.00 prefill=3776.53 decode=1145.74 listen=0 interrupt=0 final=0 tokens=2 at=74268.96 text=你跟我说
+synth=16 samples=24000 rms=0.063737 ms=1262.69 at=75511.74
+talk=17 codes=25 ms=1342.95
+frame=18 audio=479.82 prefill=2110.05 decode=1109.94 listen=0 interrupt=0 final=0 tokens=2 at=77489.05 text=一下，
+talk=18 codes=25 ms=1335.85
+mel=17 frames=50 ms=3273.81
+synth=17 samples=24000 rms=0.058563 ms=2432.61 at=81318.60
+frame=19 audio=696.47 prefill=4867.03 decode=1113.57 listen=0 interrupt=0 final=0 tokens=2 at=83469.78 text=这算
+mel=18 frames=50 ms=4587.41
+synth=18 samples=24000 rms=0.054835 ms=1215.58 at=84689.05
+talk=19 codes=25 ms=1406.35
+frame=20 audio=641.95 prefill=2385.63 decode=1478.72 listen=0 interrupt=0 final=0 tokens=3 at=87334.23 text=了，我
+mel=19 frames=50 ms=2549.44
+synth=19 samples=24000 rms=0.052864 ms=1203.38 at=88629.22
+talk=20 codes=25 ms=1381.58
+frame=21 audio=788.49 prefill=2178.76 decode=733.17 listen=0 interrupt=0 final=0 tokens=1 at=90246.25 text=我
+talk=21 codes=25 ms=1338.33
+mel=20 frames=50 ms=3013.18
+synth=20 samples=24000 rms=0.050402 ms=2260.97 at=93990.18
+frame=22 audio=685.78 prefill=4579.34 decode=688.39 listen=0 interrupt=0 final=0 tokens=1 at=95514.09 text=就说
+mel=21 frames=50 ms=4624.99
+talk=22 codes=25 ms=1371.01
+synth=21 samples=24000 rms=0.044539 ms=1811.73 at=98166.00
+frame=23 audio=663.09 prefill=3616.80 decode=593.22 listen=0 interrupt=0 final=0 tokens=1 at=99724.22 text=这
+mel=22 frames=50 ms=3956.93
+talk=23 codes=25 ms=1440.97
+synth=22 samples=24000 rms=0.046192 ms=1926.02 at=102768.32
+frame=24 audio=694.08 prefill=3941.23 decode=1284.32 listen=0 interrupt=0 final=0 tokens=3 at=104949.90 text=么是这
+mel=23 frames=50 ms=4000.57
+synth=23 samples=24000 rms=0.048824 ms=1193.63 at=106359.70
+talk=24 codes=25 ms=1540.69
+frame=25 audio=677.07 prefill=2044.62 decode=1125.82 listen=0 interrupt=0 final=0 tokens=2 at=108120.43 text=吧。
+mel=24 frames=50 ms=3202.44
+talk=25 codes=25 ms=1819.43
+synth=24 samples=24000 rms=0.046013 ms=2257.07 at=111950.35
+frame=26 audio=675.72 prefill=4447.85 decode=852.69 listen=0 interrupt=0 final=0 tokens=1 at=113421.09 text=你说
+mel=25 frames=50 ms=4518.88
+talk=26 codes=25 ms=1416.37
+synth=25 samples=24000 rms=0.048038 ms=1938.86 at=116397.89
+frame=27 audio=684.92 prefill=3733.53 decode=921.30 listen=0 interrupt=0 final=0 tokens=2 at=118076.02 text=的，
+mel=26 frames=50 ms=4058.98
+talk=27 codes=25 ms=1671.70
+synth=26 samples=24000 rms=0.047321 ms=1309.98 at=120206.69
+frame=28 audio=719.33 prefill=2779.43 decode=1117.48 listen=0 interrupt=0 final=0 tokens=2 at=121973.06 text=嗯，
+mel=27 frames=50 ms=3599.72
+talk=28 codes=25 ms=1478.70
+synth=27 samples=24000 rms=0.044194 ms=2347.51 at=125695.31
+frame=29 audio=757.18 prefill=4458.82 decode=663.41 listen=0 interrupt=0 final=0 tokens=1 at=127095.38 text=你
+mel=28 frames=50 ms=4594.35
+talk=29 codes=25 ms=1646.97
+synth=28 samples=24000 rms=0.048128 ms=1799.65 at=129846.08
+frame=30 audio=368.34 prefill=3372.38 decode=943.70 listen=0 interrupt=0 final=0 tokens=2 at=131411.65 text=好，
+mel=29 frames=50 ms=3868.04
+talk=30 codes=25 ms=1497.42
+synth=29 samples=24000 rms=0.045007 ms=1933.45 at=134544.22
+frame=31 audio=485.45 prefill=4160.08 decode=1028.90 listen=0 interrupt=0 final=0 tokens=2 at=136600.73 text=你老公
+mel=30 frames=50 ms=3893.03
+synth=30 samples=24000 rms=0.046864 ms=1170.12 at=137972.53
+talk=31 codes=25 ms=1647.96
+frame=32 audio=461.64 prefill=1798.31 decode=661.08 listen=0 interrupt=0 final=0 tokens=1 at=139060.26 text=怎么
+talk=32 codes=25 ms=1378.60
+mel=31 frames=50 ms=3008.70
+synth=31 samples=24000 rms=0.045848 ms=2242.68 at=143500.39
+frame=33 audio=483.43 prefill=4509.76 decode=1193.50 listen=0 interrupt=0 final=0 tokens=3 at=144763.64 text=说，也
+mel=32 frames=50 ms=4148.65
+talk=33 codes=25 ms=1618.88
+synth=32 samples=24000 rms=0.044625 ms=1223.72 at=146630.15
+frame=34 audio=509.73 prefill=2592.47 decode=752.02 listen=0 interrupt=0 final=0 tokens=1 at=148108.22 text=跟
+mel=33 frames=50 ms=3123.24
+talk=34 codes=25 ms=1581.44
+synth=33 samples=24000 rms=0.047510 ms=1918.93 at=151424.98
+mel=34 frames=50 ms=3698.54
+frame=35 audio=482.97 prefill=3940.02 decode=1361.35 listen=0 interrupt=0 final=0 tokens=3 at=153409.68 text=你讲，
+synth=34 samples=24000 rms=0.044937 ms=386.18 at=153774.69
+talk=35 codes=25 ms=492.37
+mel=35 frames=50 ms=815.11
+synth=35 samples=24000 rms=0.047615 ms=337.00 at=155054.41
+complete units=36 ms=155056.9 first_pcm=12993.0 samples=808320 input_rtf=4.3071 open_turn=1
+done

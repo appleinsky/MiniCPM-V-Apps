@@ -1,0 +1,148 @@
+start
+ready gpu=Maleoon 916B init=354.53
+loading thinker experts=8
+model=5376.2
+prime=9630.9
+synth_init=3229.5
+moe=0 hits=404 unique=1382 routes=4480 total=4480 waves=68 stage=601.34 exec=466.83
+io=0 requested_mib=1480.0 direct_mib=0.0 calls=979 slow10=1
+frame=0 audio=441.87 prefill=1676.73 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=2119.62 text=
+moe=1 hits=661 unique=1806 routes=5440 total=5440 waves=79 stage=606.22 exec=591.39
+io=1 requested_mib=1747.5 direct_mib=0.0 calls=1156 slow10=0
+frame=1 audio=191.31 prefill=1797.90 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=3917.68 text=
+moe=2 hits=657 unique=1964 routes=5440 total=5440 waves=79 stage=681.62 exec=617.27
+io=2 requested_mib=1986.4 direct_mib=0.0 calls=1314 slow10=0
+frame=2 audio=219.69 prefill=1874.74 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=5792.60 text=
+moe=3 hits=670 unique=1985 routes=5440 total=5440 waves=83 stage=641.30 exec=655.78
+io=3 requested_mib=2009.1 direct_mib=0.0 calls=1329 slow10=5
+frame=3 audio=322.29 prefill=1875.12 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=7667.88 text=
+moe=4 hits=1201 unique=2861 routes=6400 total=6400 waves=199 stage=923.44 exec=1133.61
+io=4 requested_mib=2533.6 direct_mib=0.0 calls=1676 slow10=2
+frame=4 audio=325.53 prefill=1697.46 decode=1510.84 listen=0 interrupt=0 final=0 tokens=2 at=10876.36 text=好的，
+talk=4 codes=1 ms=105.86
+moe=5 hits=1185 unique=2901 routes=6400 total=6400 waves=198 stage=961.26 exec=1145.41
+io=5 requested_mib=2618.3 direct_mib=0.0 calls=1732 slow10=0
+frame=5 audio=367.84 prefill=1749.35 decode=1464.68 listen=0 interrupt=0 final=0 tokens=2 at=14090.57 text=电梯楼层
+talk=5 codes=25 ms=625.62
+moe=6 hits=1401 unique=3282 routes=6720 total=6720 waves=239 stage=1037.24 exec=1369.57
+io=6 requested_mib=2863.2 direct_mib=0.0 calls=1894 slow10=0
+frame=6 audio=313.76 prefill=1850.53 decode=1892.12 listen=0 interrupt=0 final=0 tokens=3 at=17833.38 text=到二十四楼
+talk=6 codes=25 ms=980.47
+mel=6 frames=50 ms=3238.11
+synth=6 samples=24000 rms=0.067765 ms=823.43 at=21975.79
+moe=7 hits=1693 unique=3630 routes=7040 total=7040 waves=280 stage=1255.74 exec=1570.50
+io=7 requested_mib=2949.4 direct_mib=0.0 calls=1951 slow10=24
+frame=7 audio=344.15 prefill=2717.32 decode=2753.41 listen=0 interrupt=0 final=0 tokens=4 at=23304.27 text=的，嗯，
+talk=7 codes=25 ms=1070.08
+mel=7 frames=50 ms=3116.30
+synth=7 samples=24000 rms=0.090863 ms=912.39 at=27462.54
+moe=8 hits=1402 unique=3269 routes=6720 total=6720 waves=237 stage=1208.85 exec=1385.09
+io=8 requested_mib=2834.5 direct_mib=0.0 calls=1875 slow10=12
+frame=8 audio=369.21 prefill=2510.00 decode=2055.57 listen=0 interrupt=0 final=0 tokens=3 at=27870.04 text=一共是二十四
+talk=8 codes=25 ms=1043.64
+mel=8 frames=50 ms=3062.79
+synth=8 samples=24000 rms=0.076134 ms=941.67 at=31984.58
+moe=9 hits=1382 unique=3107 routes=6720 total=6720 waves=237 stage=1082.80 exec=1373.81
+io=9 requested_mib=2630.4 direct_mib=0.0 calls=1740 slow10=2
+frame=9 audio=463.03 prefill=2645.88 decode=2430.06 listen=0 interrupt=0 final=1 tokens=3 at=32946.19 text=层。
+talk=9 codes=25 ms=1123.49
+moe=10 hits=662 unique=2040 routes=5440 total=5440 waves=78 stage=765.05 exec=682.73
+io=10 requested_mib=2114.9 direct_mib=0.0 calls=1399 slow10=12
+frame=10 audio=552.62 prefill=2952.28 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=35898.68 text=
+mel=9 frames=50 ms=3651.01
+synth=9 samples=24000 rms=0.000466 ms=2535.64 at=39301.29
+moe=11 hits=738 unique=1958 routes=5440 total=5440 waves=76 stage=764.99 exec=658.27
+io=11 requested_mib=1857.9 direct_mib=0.0 calls=1229 slow10=22
+frame=11 audio=534.00 prefill=4773.41 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=40672.27 text=
+mel=9 frames=52 ms=4981.44
+moe=12 hits=788 unique=2026 routes=5440 total=5440 waves=80 stage=690.76 exec=672.65
+io=12 requested_mib=1885.1 direct_mib=0.0 calls=1247 slow10=14
+frame=12 audio=539.39 prefill=2346.12 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=43018.54 text=
+synth=9 samples=28800 rms=0.073288 ms=1451.78 at=43198.95
+moe=13 hits=810 unique=2003 routes=5440 total=5440 waves=77 stage=476.82 exec=647.31
+io=13 requested_mib=1812.6 direct_mib=0.0 calls=1199 slow10=1
+frame=13 audio=522.58 prefill=1742.05 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=44760.90 text=
+moe=14 hits=827 unique=1990 routes=5440 total=5440 waves=78 stage=474.56 exec=640.77
+io=14 requested_mib=1777.8 direct_mib=0.0 calls=1176 slow10=0
+frame=14 audio=698.30 prefill=1615.24 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=46376.32 text=
+moe=15 hits=811 unique=1902 routes=5440 total=5440 waves=77 stage=456.12 exec=622.33
+io=15 requested_mib=1659.9 direct_mib=0.0 calls=1098 slow10=0
+frame=15 audio=607.93 prefill=1588.39 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=47964.87 text=
+moe=16 hits=775 unique=1784 routes=5440 total=5440 waves=76 stage=424.06 exec=578.81
+io=16 requested_mib=1537.4 direct_mib=0.0 calls=1017 slow10=0
+frame=16 audio=415.15 prefill=1625.67 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=49590.69 text=
+moe=17 hits=810 unique=1940 routes=5440 total=5440 waves=78 stage=446.71 exec=623.05
+io=17 requested_mib=1718.8 direct_mib=0.0 calls=1137 slow10=0
+frame=17 audio=432.68 prefill=1597.09 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=51187.96 text=
+moe=18 hits=834 unique=2017 routes=5440 total=5440 waves=78 stage=470.22 exec=654.12
+io=18 requested_mib=1802.0 direct_mib=0.0 calls=1192 slow10=2
+frame=18 audio=395.64 prefill=1655.33 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=52843.50 text=
+moe=19 hits=775 unique=1862 routes=5440 total=5440 waves=77 stage=449.49 exec=628.27
+io=19 requested_mib=1658.4 direct_mib=0.0 calls=1097 slow10=0
+frame=19 audio=385.20 prefill=1665.69 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=54509.39 text=
+moe=20 hits=800 unique=1881 routes=5440 total=5440 waves=78 stage=423.53 exec=624.14
+io=20 requested_mib=1655.3 direct_mib=0.0 calls=1095 slow10=0
+frame=20 audio=365.65 prefill=1601.23 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=56110.84 text=
+moe=21 hits=813 unique=1827 routes=5440 total=5440 waves=77 stage=403.15 exec=597.12
+io=21 requested_mib=1538.9 direct_mib=0.0 calls=1018 slow10=0
+frame=21 audio=377.45 prefill=1583.25 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=57694.32 text=
+moe=22 hits=831 unique=1789 routes=5440 total=5440 waves=76 stage=376.32 exec=599.24
+io=22 requested_mib=1457.3 direct_mib=0.0 calls=964 slow10=0
+frame=22 audio=357.84 prefill=1580.27 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=59274.84 text=
+moe=23 hits=839 unique=1824 routes=5440 total=5440 waves=77 stage=378.58 exec=595.65
+io=23 requested_mib=1502.6 direct_mib=0.0 calls=994 slow10=0
+frame=23 audio=366.08 prefill=1519.30 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=60794.37 text=
+moe=24 hits=846 unique=1984 routes=5440 total=5440 waves=79 stage=417.06 exec=650.71
+io=24 requested_mib=1743.0 direct_mib=0.0 calls=1153 slow10=0
+frame=24 audio=414.48 prefill=1576.45 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=62371.01 text=
+moe=25 hits=834 unique=1960 routes=5440 total=5440 waves=77 stage=396.36 exec=638.20
+io=25 requested_mib=1726.4 direct_mib=0.0 calls=1142 slow10=0
+frame=25 audio=407.69 prefill=1617.62 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=63988.79 text=
+moe=26 hits=838 unique=1975 routes=5440 total=5440 waves=78 stage=426.48 exec=629.79
+io=26 requested_mib=1730.9 direct_mib=0.0 calls=1145 slow10=0
+frame=26 audio=405.16 prefill=1626.12 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=65615.08 text=
+moe=27 hits=849 unique=2011 routes=5440 total=5440 waves=79 stage=425.28 exec=646.98
+io=27 requested_mib=1765.7 direct_mib=0.0 calls=1168 slow10=2
+frame=27 audio=399.56 prefill=1584.63 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=67199.91 text=
+moe=28 hits=767 unique=2080 routes=5440 total=5440 waves=81 stage=603.99 exec=653.91
+io=28 requested_mib=1997.0 direct_mib=0.0 calls=1321 slow10=2
+frame=28 audio=408.50 prefill=1753.20 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=68953.28 text=
+moe=29 hits=1173 unique=2707 routes=6400 total=6400 waves=198 stage=844.88 exec=1097.44
+io=29 requested_mib=2337.1 direct_mib=0.0 calls=1546 slow10=2
+frame=29 audio=509.69 prefill=1679.40 decode=1389.63 listen=0 interrupt=0 final=0 tokens=2 at=72022.48 text=你刚才
+talk=29 codes=0 ms=43.65
+moe=30 hits=1414 unique=3068 routes=6720 total=6720 waves=237 stage=990.68 exec=1294.88
+io=30 requested_mib=2517.0 direct_mib=0.0 calls=1665 slow10=9
+frame=30 audio=211.34 prefill=1682.20 decode=1966.91 listen=0 interrupt=0 final=0 tokens=3 at=75671.79 text=开门了，
+talk=30 codes=25 ms=492.59
+moe=31 hits=1659 unique=3330 routes=7040 total=7040 waves=277 stage=975.74 exec=1465.19
+io=31 requested_mib=2533.6 direct_mib=0.0 calls=1676 slow10=3
+frame=31 audio=318.79 prefill=1594.64 decode=2324.40 listen=0 interrupt=0 final=0 tokens=4 at=79591.00 text=你按了电梯
+talk=31 codes=25 ms=1041.01
+mel=31 frames=50 ms=3063.80
+synth=31 samples=24000 rms=0.075832 ms=854.86 at=83611.70
+moe=32 hits=1554 unique=3114 routes=6720 total=6720 waves=240 stage=1027.44 exec=1346.47
+io=32 requested_mib=2385.5 direct_mib=0.0 calls=1578 slow10=4
+frame=32 audio=300.62 prefill=2460.24 decode=1866.66 listen=0 interrupt=0 final=0 tokens=3 at=83918.07 text=按钮，然后
+talk=32 codes=25 ms=844.62
+mel=32 frames=50 ms=2585.29
+synth=32 samples=24000 rms=0.043619 ms=909.62 at=87473.40
+moe=33 hits=1828 unique=3245 routes=7040 total=7040 waves=276 stage=988.18 exec=1490.78
+io=33 requested_mib=2161.8 direct_mib=0.0 calls=1430 slow10=2
+frame=33 audio=419.86 prefill=2290.80 decode=2401.33 listen=0 interrupt=0 final=0 tokens=4 at=88610.36 text=电梯门就打开
+talk=33 codes=25 ms=869.00
+mel=33 frames=50 ms=2712.55
+synth=33 samples=24000 rms=0.090769 ms=870.59 at=92267.57
+moe=34 hits=1470 unique=3042 routes=6720 total=6720 waves=236 stage=1036.01 exec=1360.11
+io=34 requested_mib=2387.0 direct_mib=0.0 calls=1579 slow10=3
+frame=34 audio=315.71 prefill=2551.86 decode=2147.62 listen=0 interrupt=0 final=1 tokens=3 at=93310.02 text=了。
+talk=34 codes=11 ms=435.51
+moe=35 hits=612 unique=1821 routes=5440 total=5440 waves=76 stage=768.84 exec=628.40
+io=35 requested_mib=1839.8 direct_mib=0.0 calls=1217 slow10=23
+frame=35 audio=471.41 prefill=2615.32 decode=0.00 listen=1 interrupt=0 final=0 tokens=0 at=95925.52 text=
+mel=34 frames=50 ms=2623.27
+synth=34 samples=24000 rms=0.068746 ms=531.92 at=96577.57
+mel=34 frames=22 ms=650.32
+synth=34 samples=14400 rms=0.072775 ms=304.99 at=97001.01
+complete units=36 ms=97001.5 first_pcm=21975.6 samples=235200 input_rtf=2.6945 open_turn=0
+done
