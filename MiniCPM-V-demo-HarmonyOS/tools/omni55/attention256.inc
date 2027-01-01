@@ -4,7 +4,7 @@ const ggml_tensor *o55mask=dst->src[3];
 float o55args[3];
 memcpy(o55args,dst->op_params,sizeof(o55args));
 if (!use_ref && DK==256 && DV==256 && neq3==1 && nek3==1 && nev3==1 &&
-    neq1>=2 && neq1<=20 && nek1==nev1 && nek1<=2048 && neq2%nek2==0 && neq2%nev2==0 &&
+    neq1>=2 && neq1<=40 && nek1==nev1 && nek1<=2048 && neq2%nek2==0 && neq2%nev2==0 &&
     q->type==GGML_TYPE_F32 && k->type==GGML_TYPE_F16 && v->type==GGML_TYPE_F16 &&
     dst->type==GGML_TYPE_F32 && !dst->src[4] && o55args[1]==0 && o55args[2]==0 &&
     o55mask && o55mask->type==GGML_TYPE_F16 && o55mask->nb[0]==2 &&

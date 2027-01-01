@@ -1,6 +1,7 @@
 #pragma once
 #include "thinker.hpp"
 #include "speech.hpp"
+#include "vision.hpp"
 #include <deque>
 #include <future>
 #include "live.hpp"
@@ -19,6 +20,7 @@ public:
         closed=false;
     }
     void close(){std::lock_guard<std::mutex>g(mu);closed=true;cv.notify_all();}
+    void clear(){std::lock_guard<std::mutex>g(mu);q.clear();cv.notify_all();}
     void clearAndClose(){std::lock_guard<std::mutex>g(mu);q.clear();closed=true;cv.notify_all();}
     // A warming request must never delay inference or displace real codes.
     void hint(T t){
@@ -51,6 +53,7 @@ struct CodeUnit{
     bool first,final;
     std::vector<int32_t> codes;
     bool warm=false;
+    bool resetTurn=false;
 };
 struct Duplex{
     FILE*f;
@@ -60,18 +63,27 @@ struct Duplex{
     std::unique_ptr<Talker>voice=std::make_unique<Talker>();
     // Release graphs before their callback userdata and cached weights.
     std::unique_ptr<Flow> melFlow,vocFlow;
+    std::unique_ptr<HiftNpu> hiftNpu;
+    std::unique_ptr<DitNpu> ditNpu;
+    std::unique_ptr<DitBlock4xNpu> dit4x;
+    std::unique_ptr<VisionEncoder> vision;
+    // Non-spinning 4T compute team dedicated to async VisionEncoder so it never collides with Whisper!
+    Team visionTeam{4,false,true};
     Synth synthesis;
     Pipe<MelWindow> windows;
     static int talkerThreads(){
         const char*e=getenv("OMNI_TALKER_THREADS");
-        int n=e?atoi(e):4;
+        int def=kirin_npu::isKirin9050()?3:4;
+        int n=e?atoi(e):def;
         return std::clamp(n,1,8);
     }
     static bool talkerSpin(){
         const char*e=getenv("OMNI_TALKER_POLL");
         return e&&atoi(e)!=0;
     }
-    Team talkTeam{talkerThreads(),talkerSpin(),false};
+    // Pin 4 non-spinning Talker threads to fast compute cores so HarmonyOS never
+    // banishes Talker onto slow efficiency cores (c0..c3, 5x slower: 240ms -> 1215ms!).
+    Team talkTeam{talkerThreads(),talkerSpin(),true};
     Pipe<std::pair<F,double>> inputs;
     Pipe<Reply> replies;
     Pipe<TalkEvent,64> talkEvents;
@@ -107,9 +119,22 @@ struct Duplex{
         using namespace omni::flow;
         auto t=now();
         fprintf(f,"loading thinker experts=%d\n",experts);
-        brain.init(dir,experts);
-        if(brain.moe)brain.moe->verify(f);
+        brain.init(dir,experts,f);
+        if(brain.moe){
+            brain.moe->verify(f);
+            brain.moe->loadHotProfile(dir,f);
+        }
+        if(projections&&brain.dense.useW4&&kirin_npu::isKirin9050()&&!brain.dense.denseNpu){
+            brain.dense.denseNpu=std::make_unique<DenseBankNpu>();
+            if(!brain.dense.denseNpu->init(dir,f)){
+                brain.dense.denseNpu.reset();
+            }
+        }
         fprintf(f,"model=%.1f\n",now()-t);
+        vision=std::make_unique<VisionEncoder>();
+        if(bytes(dir+"/no-vision-npu")<=0&&vision->init(dir,visionTeam,f)){
+            brain.omniVision=true;
+        }
         enc.npu.parallelStage=bytes(dir+"/stage-audio")>0;
         auto pcm=File(dir+"/reference.pcm").all<int16_t>();
         pcm.resize(6*16000+480);
@@ -129,6 +154,22 @@ struct Duplex{
             for(auto &kv:brain.dense.weights)kv.second.checkTile();
         }
         fprintf(f,"packed_matrices=%zu\n",brain.dense.weights.size());
+        if(brain.dense.denseNpu&&brain.dense.denseNpu->ready){
+            if(brain.moe)brain.dense.denseNpu->packAllRegistered(brain.moe->team);
+            if(brain.dense.denseNpu->activeMinRows<=1){
+                for(const auto &kv:brain.dense.denseNpu->entries){
+                    if(kv.second&&kv.second->bank>=0){
+                        brain.dense.weights.erase(const_cast<ggml_tensor*>(kv.first));
+                    }
+                }
+            }
+            fprintf(f,"dense_npu_packed=%d fused=%d banks=%d ion=%.1fMB pack=%.1fms act=%u wht=%d gdn_d=%u cos16=%.5f cos48=%.5f cpu_dense=%zu\n",
+                    brain.dense.denseNpu->packedCount,brain.dense.denseNpu->fusedGroups,
+                    brain.dense.denseNpu->nBanks,brain.dense.denseNpu->ionMb,brain.dense.denseNpu->packMs,
+                    brain.dense.denseNpu->activeActMode,int(brain.dense.denseNpu->activeUseWht),
+                    brain.dense.denseNpu->gdnDecomp,brain.dense.denseNpu->verifyCos16,brain.dense.denseNpu->verifyCos48,
+                    brain.dense.weights.size());
+        }
         fprintf(f,"prime=%.1f\n",now()-t);
         t=now();
         auto head=std::async(std::launch::async,[&]{
@@ -136,12 +177,12 @@ struct Duplex{
             if(brain.dense.useHeadQ4&&brain.moe->headTensor){
                 brain.dense.headQ4.ensureAndMap(dir,brain.moe->headTensor,brain.moe->team);
             }
-            if(kirin_npu::isKirinX90())return;
             if(brain.dense.useHeadQ4&&brain.dense.headQ4.mapped){
                 const volatile uint8_t *base=static_cast<const volatile uint8_t*>(brain.dense.headQ4.mapped);
                 for(size_t i=0;i<HeadQ4::kTotalBytes;i+=4096)(void)base[i];
                 return;
             }
+            if(kirin_npu::isKirinX90())return;
             if(!brain.moe->head)return;
             // Audio decisions use only eight output rows. Prefault the
             // text head while the voice models load, before random UFS IO.
@@ -154,11 +195,23 @@ struct Duplex{
         melFlow=std::make_unique<Flow>(synthesis.melDevice);
         vocFlow=std::make_unique<Flow>(synthesis.vocDevice);
         melFlow->cpuDit=bytes(dir+"/ditcpu")>0;
-        if(bytes(dir+"/q1")>0){enc.gpu.enableHift();vocFlow->vocGpu=&enc.gpu;}
+        ditNpu=std::make_unique<DitNpu>();
+        dit4x=std::make_unique<DitBlock4xNpu>();
+        if(kirin_npu::isKirin9050()&&bytes(dir+"/no-dit4x")<=0&&
+           dit4x->initOmc(dir+"/dit-block4x.omc",f)&&dit4x->bindAndVerify(gDit4xBound,f)){
+            melFlow->dit4x=dit4x.get();
+        }else if(bytes(dir+"/dit-npu")>0&&ditNpu->init(dir+"/dit-mega.omc",f)){
+            melFlow->ditNpu=ditNpu.get();
+        }
+        hiftNpu=std::make_unique<HiftNpu>();
+        if(bytes(dir+"/no-hift-npu")<=0&&hiftNpu->init(dir+"/hift-resblock.omc",f)){
+            vocFlow->hiftNpu=hiftNpu.get();
+        }
+        if(!vocFlow->hiftNpu&&bytes(dir+"/q1")>0){enc.gpu.enableHift();vocFlow->vocGpu=&enc.gpu;}
         melFlow->inlineDit=bytes(dir+"/inline-dit")>0;
         vocFlow->cpuDit=melFlow->cpuDit;
         vocFlow->inlineDit=melFlow->inlineDit;
-        warmVoice=!kirin_npu::isKirinX90()&&bytes(dir+"/warm-voice")>0;
+        warmVoice=kirin_npu::isKirin9035()&&bytes(dir+"/warm-voice")>0;
         earlyVoice=warmVoice&&bytes(dir+"/voice-onset")>0;
         fastStart=bytes(dir+"/short-mel")>0;
         openCodes=fastStart?14:(bytes(dir+"/mid-mel")>0?18:0);
@@ -166,25 +219,80 @@ struct Duplex{
         earlyFlush=bytes(dir+"/early-flush")>0;
         double tWarm=now();
         synthesis.prewarm(*melFlow,openCodes);
+        synthesis.prewarmVoc(*vocFlow);
         double warmMs=now()-tWarm;
         head.get();
-        fprintf(f,"voice_onset=%d short_mel=%d open_codes=%d async_down=%d stream_talk=%d talker_q4=%d talker_lut24=%d talker_t=%d talker_poll=%d dense_w4=%d head_q4=%d ar_top4=%d dual_npu=%d whisper_dual=%d gpu_hift=%d mel_steps=%d early_flush=%d mel_prewarm=%.1f\n",
+        // Drop clean file-backed mmap pages of thinker.gguf for all 250 already-packed DenseW8
+        // matrices and the Q6_K lm_head (now served from head-q4.bin) -> reclaims ~1.5 GB of
+        // Linux page cache on 12 GB phones so HarmonyOS stops swapping our live heap to zRAM!
+        {
+            auto dropMmap = [](const ggml_tensor *tw) {
+                if (!tw || !tw->data) return;
+                const size_t nb = ggml_nbytes(tw);
+                if (nb < 65536) return;
+                const uintptr_t p0 = (reinterpret_cast<uintptr_t>(tw->data) + 4095u) & ~uintptr_t(4095u);
+                const uintptr_t p1 = (reinterpret_cast<uintptr_t>(tw->data) + nb) & ~uintptr_t(4095u);
+                if (p1 > p0) (void)madvise(reinterpret_cast<void *>(p0), size_t(p1 - p0), MADV_DONTNEED);
+            };
+            for (const auto &kv : brain.dense.weights) dropMmap(kv.first);
+            if (brain.dense.denseNpu) {
+                for (const auto &kv : brain.dense.denseNpu->entries) dropMmap(kv.first);
+            }
+            if (brain.dense.useHeadQ4 && brain.dense.headQ4.mapped && brain.moe && brain.moe->headTensor) {
+                dropMmap(brain.moe->headTensor);
+            }
+        }
+        fprintf(f,"voice_onset=%d short_mel=%d open_codes=%d async_down=%d stream_talk=%d talker_q4=%d talker_lut24=%d talker_t=%d talker_poll=%d dense_w4=%d head_q4=%d ar_top4=%d dual_npu=%d whisper_dual=%d dit_npu=%d hift_npu=%d gpu_hift=%d vision_npu=%d vision_cos=%.4f mel_steps=%d early_flush=%d mel_prewarm=%.1f\n",
             earlyVoice,fastStart,openCodes,brain.moe&&brain.moe->overlapDown,streamTalk,
             !voice->blocks[0].qkv.q4b.empty(),!voice->blocks[0].up.lut2b.empty(),
             talkerThreads(),int(talkerSpin()),brain.dense.useW4,brain.dense.useHeadQ4,
             brain.moe&&brain.moe->arTop4,brain.moe&&brain.moe->dualNpu,int(enc.npu.dualSlot),
-            int(vocFlow->vocGpu!=nullptr),synthesis.melSteps,earlyFlush,warmMs);
+            int(melFlow->dit4x!=nullptr||melFlow->ditNpu!=nullptr),int(vocFlow->hiftNpu!=nullptr),int(vocFlow->vocGpu!=nullptr),
+            int(vision&&vision->ready),vision?vision->goldenCos:0.0,
+            synthesis.melSteps,earlyFlush,warmMs);
         fprintf(f,"synth_init=%.1f\n",now()-t);
+    }
+    void ensureRef(){
+        if(!ref.empty())return;
+        auto pcm=File(dir+"/reference.pcm").all<int16_t>();
+        pcm.resize(6*16000+480);
+        ref.resize(6*20480);
+        enc.past=enc.chunk=0;enc.peak=-10;
+        for(int i=0;i<6;i++)enc.step(pcm.data()+i*16000,pcm.size()-i*16000,ref.data()+i*20480);
+        enc.past=enc.chunk=0;enc.peak=-10;
+    }
+    void restartBrain(FILE*log,bool forVision){
+        if(!brain.restart(log,ref,forVision)){
+            ensureRef();
+            brain.restart(log,ref,forVision);
+        }
     }
     // Called only after all four consumers have drained and joined.
     // Reuse model weights and the hot expert cache, never KV or audio history.
-    void reset(FILE*log,int index){
+    void reset(FILE*log,int index,bool forVision=false){
         f=log;pass=index;
         inputs.reopen();replies.reopen();talkEvents.reopen();speech.reopen();windows.reopen();
         generation=0;voice->past=0;firstPcm=-1;samples=0;
         enc.past=enc.chunk=0;enc.peak=-10;
-        auto t=now();brain.restart(f,ref);
+        auto t=now();restartBrain(f,forVision);
+        if(brain.dense.useHeadQ4)brain.dense.headQ4.adviseWillNeedAsync(0.0);
         fprintf(f,"packed_matrices=%zu\n",brain.dense.weights.size());
+        if(brain.dense.denseNpu&&brain.dense.denseNpu->ready){
+            if(brain.moe)brain.dense.denseNpu->packAllRegistered(brain.moe->team);
+            if(brain.dense.denseNpu->activeMinRows<=1){
+                for(const auto &kv:brain.dense.denseNpu->entries){
+                    if(kv.second&&kv.second->bank>=0){
+                        brain.dense.weights.erase(const_cast<ggml_tensor*>(kv.first));
+                    }
+                }
+            }
+            fprintf(f,"dense_npu_packed=%d fused=%d banks=%d ion=%.1fMB pack=%.1fms act=%u wht=%d gdn_d=%u cos16=%.5f cos48=%.5f cpu_dense=%zu\n",
+                    brain.dense.denseNpu->packedCount,brain.dense.denseNpu->fusedGroups,
+                    brain.dense.denseNpu->nBanks,brain.dense.denseNpu->ionMb,brain.dense.denseNpu->packMs,
+                    brain.dense.denseNpu->activeActMode,int(brain.dense.denseNpu->activeUseWht),
+                    brain.dense.denseNpu->gdnDecomp,brain.dense.denseNpu->verifyCos16,brain.dense.denseNpu->verifyCos48,
+                    brain.dense.weights.size());
+        }
         fprintf(f,"prime=%.1f\n",now()-t);
     }
     void talk(){
@@ -202,7 +310,7 @@ struct Duplex{
                         if(fresh)voice->rng.seed(42);
                         unitOpen=true;
                     }
-                    voice->feedToken(talkTeam,enc.gpu,ev.id,ev.hidden.data());
+                    voice->feedToken(talkTeam,enc,ev.id,ev.hidden.data());
                 }else{
                     if(!unitOpen){
                         if(voice->past+48>4096){voice->past=0;fresh=true;}
@@ -241,7 +349,7 @@ struct Duplex{
             auto t=now();
             size_t sent=0;
             CodeUnit c{r.index,r.generation,fresh,r.final,{}};
-            voice->speak(talkTeam,enc.gpu,r.ids.data(),r.hidden.data(),r.ids.size(),r.final,
+            voice->speak(talkTeam,enc,r.ids.data(),r.hidden.data(),r.ids.size(),r.final,
                          generation,r.generation,[&](int id){
                 c.codes.push_back(id);
                 // The first three codes complete the previous 25-code window.

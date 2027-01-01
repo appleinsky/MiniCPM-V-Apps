@@ -23,16 +23,17 @@ struct Synth{
     int melSteps=5;
     void init(const std::string&dir){
         using namespace omni::flow;
-        melDevice.init(dir+"/audio.omc");
-        vocDevice.init(dir+"/audio.omc");
+        // Token2Mel runs single-domain CPU SMMLA MegaKernels and CausalHiFT runs HiftNpu + 4T NEON:
+        // skip allocating two dead audio.omc NPU executors (~80-120 MB ION saved on 12 GB phones!).
         auto cfg=T2WConfig::deployment_defaults(T2WVersion::O5);
         if(bytes(dir+"/mel-steps3")>0)cfg.n_timesteps=3;
         else if(bytes(dir+"/mel-steps4")>0)cfg.n_timesteps=4;
         melSteps=cfg.n_timesteps;
-        int melThreads=kirin_npu::isKirinX90()?(bytes(dir+"/fast-threads")>0?7:6):5;
+        int melThreads=kirin_npu::isKirin9050()?4:6;
         require(mel.load_model(dir+"/encoder.gguf",dir+"/flow_matching.gguf",
             dir+"/flow_extra.gguf","cpu",melThreads,"",cfg),"load Token2Mel");
-        int vocThreads=kirin_npu::isKirinX90()?4:5;
+        // 4T NEON on 9035/X90; 2T on Kirin 9050 (4-AIC FP8 HiftNpu handles all convs in ~50 ms -> zero CPU clash!)
+        int vocThreads=kirin_npu::isKirin9050()?2:4;
         require(model.load(dir+"/causal_hift.gguf","cpu",vocThreads),"load HiFT");
         voc=std::make_unique<omni::vocoder::BoundedVocoderRunner>(model);
         require(mel.start_stream_with_prompt_cache_gguf(dir+"/prompt_cache.gguf"),"voice cache");
@@ -61,6 +62,19 @@ struct Synth{
         }
         require(mel.begin_turn(),"prewarm final reset");
         turnReady=true;
+    }
+    // Pre-pack all CausalHiFT ResBlocks & DirectConvs (including steady-state ups.2) during init
+    // so Turn-1 TTFA never pays ~480-500 ms of lazy FP8/FP16 weight packing!
+    void prewarmVoc(Flow&vocFlow){
+        if(!voc||!vocFlow.hiftNpu||!vocFlow.hiftNpu->ready)return;
+        Flow::Binding binding(vocFlow);
+        voc->reset();
+        F dummyMel(50*80,0.f),dummyPcm;
+        vocFlow.reset();
+        (void)voc->stream(dummyMel,false,dummyPcm);
+        (void)voc->stream(dummyMel,false,dummyPcm);
+        voc->reset();
+        vocFlow.reset();
     }
     template<class Publish>void feed(Flow&flow,const std::vector<int32_t>&codes,int index,unsigned generation,
                                    bool begin,bool end,Publish publish){

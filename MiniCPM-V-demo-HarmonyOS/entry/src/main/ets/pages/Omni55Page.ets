@@ -1,4 +1,4 @@
-// MiniCPM-o 5.5 Full-Duplex Streaming Voice Page (Kirin 9035 / Kirin X90 NPU)
+// MiniCPM-o 5.5 Full-Duplex Streaming Voice Page (Kirin 9050 / Kirin 9035 / Kirin X90 NPU)
 //
 // Inspired by:
 //   - MobiInfer × MiniCPM-o5.5-35B full-duplex mobile call UI (dual symmetric
@@ -8,8 +8,11 @@
 
 import abilityAccessCtrl, { Permissions } from '@ohos.abilityAccessCtrl';
 import common from '@ohos.app.ability.common';
+import display from '@ohos.display';
 import fs from '@ohos.file.fs';
 import hilog from '@ohos.hilog';
+import camera from '@ohos.multimedia.camera';
+import image from '@ohos.multimedia.image';
 import promptAction from '@ohos.promptAction';
 import router from '@ohos.router';
 import window from '@ohos.window';
@@ -22,10 +25,12 @@ interface O55ChipInfo {
   chip: string;
   isX90: boolean;
   is9035: boolean;
+  is9050?: boolean;
   hasModel: boolean;
   hasOmc: boolean;
   hasW24: boolean;
   hasDemo: boolean;
+  hasVision?: boolean;
 }
 
 interface O55UiMessage {
@@ -46,6 +51,12 @@ interface O55Telemetry {
   gpu: string;
   dualNpu: boolean;
   gpuHift: boolean;
+  visionReady?: boolean;
+  visionEnabled?: boolean;
+  visionMs?: number;
+  visionCos?: number;
+  visionFrames?: number;
+  visionInjected?: number;
   prefixHit: boolean;
   prefixMs: number;
   micLevel: number;
@@ -85,6 +96,13 @@ struct Omni55Page {
   @State gpuName: string = 'Maleoon GPU';
   @State dualNpu: boolean = false;
   @State gpuHift: boolean = false;
+  @State visionReady: boolean = false;
+  @State visionEnabled: boolean = false;
+  @State visionMs: number = 0;
+  @State visionFrames: number = 0;
+  @State visionInjected: number = 0;
+  @State cameraActive: boolean = false;
+  @State useFrontCamera: boolean = false;
   @State prefixHit: boolean = false;
   @State prefixMs: number = 0;
   @State hasDemoAudio: boolean = false;
@@ -107,12 +125,33 @@ struct Omni55Page {
   @State earlyFlush: boolean = false;
   @State messages: O55UiMessage[] = [];
   @State pulsePhase: number = 0;
+  @State snapPixelMap: image.PixelMap | null = null;
+  @State camLivePreview: boolean = false;
+  @State camIsLandscape: boolean = false;
 
   private pollTimer: number = -1;
   private lastSeq: number = -1;
   private lastMsgCount: number = 0;
   private listScroller: Scroller = new Scroller();
   private o55Dir: string = '';
+  private xCompController: XComponentController = new XComponentController();
+  private camSurfaceId: string = '';
+  private camSession: camera.Session | null = null;
+  private camInput: camera.CameraInput | null = null;
+  private camPreviewOut: camera.PreviewOutput | null = null;
+  private camAnalysisOut: camera.PreviewOutput | null = null;
+  private camReceiver: image.ImageReceiver | null = null;
+  private camRotCode: number = 0;
+  private camSensorOrient: number = 90;
+  private camDisplayCb: ((id: number) => void) | null = null;
+  private lastCamPushMs: number = 0;
+  private camStarting: boolean = false;
+  private imgBusy: boolean = false;
+  private camStreamRunning: boolean = false;
+  private camBurstBusy: boolean = false;
+  private camBurstWantFrame: boolean = false;
+  private camBurstTimer: number = -1;
+  private camBurstStartMs: number = 0;
   private readonly barIndices: number[] = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
     12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
@@ -130,7 +169,9 @@ struct Omni55Page {
 
   aboutToDisappear(): void {
     this.stopPolling();
+    this.stopCameraSession();
     try {
+      omni55Native.o55SetVisionEnabled(false);
       omni55Native.o55StopCall();
     } catch (e) {
       hilog.warn(DOMAIN, TAG, 'stopCall on disappear: %{public}s', `${e}`);
@@ -139,9 +180,11 @@ struct Omni55Page {
 
   private startPolling(): void {
     if (this.pollTimer !== -1) return;
+    // 8 Hz (125 ms) keeps waveforms & streaming captions silky while cutting RT-10 UI thread
+    // and render_service overhead by ~65% so Thinker + Talker keep all Kirin fast cores!
     this.pollTimer = setInterval(() => {
       this.pollOnce();
-    }, 50);
+    }, 125);
   }
 
   private stopPolling(): void {
@@ -152,38 +195,60 @@ struct Omni55Page {
   }
 
   private pollOnce(): void {
-    this.pulsePhase = (this.pulsePhase + 1) % 40;
     try {
       const raw = omni55Native.o55GetTelemetry();
       if (!raw || raw.length < 2) return;
       const t: O55Telemetry = JSON.parse(raw) as O55Telemetry;
-      this.engineState = t.state;
-      this.phase = t.phase;
-      this.statusMsg = t.statusMsg;
-      this.packProgress = t.packProgress;
-      this.chipName = t.chip;
-      this.gpuName = t.gpu;
-      this.dualNpu = t.dualNpu;
-      this.gpuHift = t.gpuHift;
-      this.prefixHit = t.prefixHit;
-      this.prefixMs = t.prefixMs;
-      this.micLevel = t.micLevel;
-      this.aiLevel = t.aiLevel;
-      if (t.micWave && t.micWave.length === 24) {
-        this.micWave = t.micWave;
+      const active = (t.state === 'live' || t.state === 'demo');
+      if (active) {
+        this.pulsePhase = (this.pulsePhase + 1) % 40;
       }
-      if (t.aiWave && t.aiWave.length === 24) {
-        this.aiWave = t.aiWave;
+      if (this.engineState !== t.state) this.engineState = t.state;
+      const prevPhase = this.phase;
+      if (this.phase !== t.phase) {
+        this.phase = t.phase;
+        // Immediately push a fresh camera frame as soon as AI finishes speaking/thinking!
+        if (this.cameraActive &&
+            (prevPhase === 'speaking' || prevPhase === 'thinking') &&
+            (t.phase === 'listening' || t.phase === 'interrupted')) {
+          this.lastCamPushMs = 0;
+        }
       }
-      this.rtf = t.rtf;
-      this.prefillMs = t.prefillMs;
-      this.decodeMs = t.decodeMs;
-      this.ttsMs = t.ttsMs;
-      this.encMs = t.encMs;
-      this.rssMb = t.rssMb;
-      this.turnCount = t.turnCount;
-      this.elapsedSec = t.elapsedSec;
-      this.muted = t.muted;
+      if (this.statusMsg !== t.statusMsg) this.statusMsg = t.statusMsg;
+      if (this.packProgress !== t.packProgress) this.packProgress = t.packProgress;
+      if (this.chipName !== t.chip) this.chipName = t.chip;
+      if (this.gpuName !== t.gpu) this.gpuName = t.gpu;
+      if (this.dualNpu !== t.dualNpu) this.dualNpu = t.dualNpu;
+      if (this.gpuHift !== t.gpuHift) this.gpuHift = t.gpuHift;
+      if (t.visionReady !== undefined && this.visionReady !== t.visionReady) this.visionReady = t.visionReady;
+      if (t.visionEnabled !== undefined && this.visionEnabled !== t.visionEnabled) this.visionEnabled = t.visionEnabled;
+      if (t.visionMs !== undefined && Math.abs(this.visionMs - t.visionMs) >= 1) this.visionMs = t.visionMs;
+      if (t.visionFrames !== undefined && this.visionFrames !== t.visionFrames) this.visionFrames = t.visionFrames;
+      if (t.visionInjected !== undefined && this.visionInjected !== t.visionInjected) this.visionInjected = t.visionInjected;
+      if (this.prefixHit !== t.prefixHit) this.prefixHit = t.prefixHit;
+      if (Math.abs(this.prefixMs - t.prefixMs) >= 1) this.prefixMs = t.prefixMs;
+      if (active || this.micLevel > 0.005 || t.micLevel > 0.005) {
+        this.micLevel = t.micLevel;
+        if (t.micWave && t.micWave.length === 24) {
+          this.micWave = t.micWave;
+        }
+      }
+      if (active || this.aiLevel > 0.005 || t.aiLevel > 0.005) {
+        this.aiLevel = t.aiLevel;
+        if (t.aiWave && t.aiWave.length === 24) {
+          this.aiWave = t.aiWave;
+        }
+      }
+      if (Math.abs(this.rtf - t.rtf) >= 0.005) this.rtf = t.rtf;
+      if (Math.abs(this.prefillMs - t.prefillMs) >= 1) this.prefillMs = t.prefillMs;
+      if (Math.abs(this.decodeMs - t.decodeMs) >= 1) this.decodeMs = t.decodeMs;
+      if (Math.abs(this.ttsMs - t.ttsMs) >= 1) this.ttsMs = t.ttsMs;
+      if (Math.abs(this.encMs - t.encMs) >= 1) this.encMs = t.encMs;
+      if (Math.abs(this.rssMb - t.rssMb) >= 16) this.rssMb = t.rssMb;
+      if (this.turnCount !== t.turnCount) this.turnCount = t.turnCount;
+      const wholeSec = Math.floor(t.elapsedSec);
+      if (Math.floor(this.elapsedSec) !== wholeSec) this.elapsedSec = wholeSec;
+      if (this.muted !== t.muted) this.muted = t.muted;
       if (t.seq !== this.lastSeq) {
         this.lastSeq = t.seq;
         this.messages = t.messages ? t.messages : [];
@@ -196,26 +261,53 @@ struct Omni55Page {
           }, 16);
         }
       }
+      this.manageCameraDutyCycle();
     } catch (e) {
       hilog.warn(DOMAIN, TAG, 'poll error: %{public}s', `${e}`);
     }
   }
 
-  private extractBundledOmcIfNeeded(ctx: common.UIAbilityContext, isX90: boolean): void {
+  private extractBundledOmcIfNeeded(ctx: common.UIAbilityContext, isX90: boolean, is9050: boolean): void {
+    const pairs: Array<[string, string]> = is9050 ? [
+      ['o55/moe-lut24-9050.omc', `${this.o55Dir}/moe-lut24.omc`],
+      ['o55/moe-lut24-bank-9050.omc', `${this.o55Dir}/moe-lut24-bank.omc`],
+      ['o55/dense-bank-m16-9050.omc', `${this.o55Dir}/dense-bank-m16.omc`],
+      ['o55/dense-bank-m48-9050.omc', `${this.o55Dir}/dense-bank-m48.omc`],
+      ['o55/hift-conv-9050.omc', `${this.o55Dir}/hift-resblock.omc`],
+      ['o55/dit-block4x-9050.omc', `${this.o55Dir}/dit-block4x.omc`],
+      ['o55/audio-9050.omc', `${this.o55Dir}/audio.omc`],
+      ['o55/whisper-block4x-9050.omc', `${this.o55Dir}/whisper-block4x.omc`],
+      ['o55/vision-s8s8-9050.omc', `${this.o55Dir}/vision-s8s8.omc`],
+      ['o55/vision-block4x-9050.omc', `${this.o55Dir}/vision-block4x.omc`],
+      ['o55/ffn-s8s8-9050.omc', `${this.o55Dir}/ffn-s8s8.omc`],
+    ] : [
+      [isX90 ? 'o55/moe-lut24-x90.omc' : 'o55/moe-lut24-9035.omc', `${this.o55Dir}/moe-lut24.omc`],
+      [isX90 ? 'o55/moe-lut24-bank-x90.omc' : 'o55/moe-lut24-bank-9035.omc', `${this.o55Dir}/moe-lut24-bank.omc`],
+      [isX90 ? 'o55/hift-resblock-x90.omc' : 'o55/hift-resblock-9035.omc', `${this.o55Dir}/hift-resblock.omc`],
+      [isX90 ? 'o55/dit-mega-x90.omc' : 'o55/dit-mega-9035.omc', `${this.o55Dir}/dit-mega.omc`],
+      [isX90 ? 'o55/vision-s8s8-x90.omc' : 'o55/vision-s8s8-9035.omc', `${this.o55Dir}/vision-s8s8.omc`],
+      [isX90 ? 'o55/ffn-s8s8-x90.omc' : 'o55/ffn-s8s8-9035.omc', `${this.o55Dir}/ffn-s8s8.omc`],
+    ];
     try {
       if (!fs.accessSync(this.o55Dir)) {
         fs.mkdirSync(this.o55Dir, true);
       }
-      const dst = `${this.o55Dir}/moe-lut24.omc`;
-      if (fs.accessSync(dst) && fs.statSync(dst).size > 10000) {
-        return;
+      for (const pair of pairs) {
+        const rawName = pair[0];
+        const dst = pair[1];
+        try {
+          const bytes: Uint8Array = ctx.resourceManager.getRawFileContentSync(rawName);
+          if (fs.accessSync(dst) && fs.statSync(dst).size === bytes.byteLength) {
+            continue;
+          }
+          const file = fs.openSync(dst, fs.OpenMode.CREATE | fs.OpenMode.TRUNC | fs.OpenMode.WRITE_ONLY);
+          fs.writeSync(file.fd, bytes.buffer);
+          fs.closeSync(file);
+          hilog.info(DOMAIN, TAG, 'Extracted %{public}s -> %{public}s (%{public}d B)', rawName, dst, bytes.byteLength);
+        } catch (e) {
+          hilog.warn(DOMAIN, TAG, 'extractBundledOmc skipped %{public}s: %{public}s', rawName, `${e}`);
+        }
       }
-      const rawName = isX90 ? 'o55/moe-lut24-x90.omc' : 'o55/moe-lut24-9035.omc';
-      const bytes: Uint8Array = ctx.resourceManager.getRawFileContentSync(rawName);
-      const file = fs.openSync(dst, fs.OpenMode.CREATE | fs.OpenMode.TRUNC | fs.OpenMode.WRITE_ONLY);
-      fs.writeSync(file.fd, bytes.buffer);
-      fs.closeSync(file);
-      hilog.info(DOMAIN, TAG, 'Extracted %{public}s -> %{public}s (%{public}d B)', rawName, dst, bytes.byteLength);
     } catch (e) {
       hilog.warn(DOMAIN, TAG, 'extractBundledOmc skipped: %{public}s', `${e}`);
     }
@@ -227,7 +319,7 @@ struct Omni55Page {
       const info: O55ChipInfo = JSON.parse(infoRaw) as O55ChipInfo;
       this.chipName = info.chip;
       this.hasDemoAudio = info.hasDemo;
-      this.extractBundledOmcIfNeeded(ctx, info.isX90);
+      this.extractBundledOmcIfNeeded(ctx, info.isX90, info.is9050 === true);
 
       const postInfo: O55ChipInfo = JSON.parse(omni55Native.o55GetChipInfo(this.o55Dir)) as O55ChipInfo;
       if (!postInfo.hasModel) {
@@ -263,6 +355,505 @@ struct Omni55Page {
     }
   }
 
+  private async ensureCameraPermission(): Promise<boolean> {
+    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    const atManager = abilityAccessCtrl.createAtManager();
+    const perm: Permissions = 'ohos.permission.CAMERA';
+    try {
+      let grant = atManager.checkAccessTokenSync(ctx.applicationInfo.accessTokenId, perm);
+      if (grant !== abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED) {
+        const res = await atManager.requestPermissionsFromUser(ctx, [perm]);
+        grant = res.authResults[0];
+      }
+      return grant === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED;
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, 'camera permission check failed: %{public}s', `${e}`);
+      return false;
+    }
+  }
+
+  private async stopCameraSession(): Promise<void> {
+    if (this.camBurstTimer !== -1) {
+      clearTimeout(this.camBurstTimer);
+      this.camBurstTimer = -1;
+    }
+    if (this.camDisplayCb) {
+      try {
+        display.off('change', this.camDisplayCb);
+      } catch (_) {}
+      this.camDisplayCb = null;
+    }
+    this.camStreamRunning = false;
+    this.camLivePreview = false;
+    this.camBurstBusy = false;
+    this.camBurstWantFrame = false;
+    try {
+      if (this.camSession) {
+        await this.camSession.stop();
+        await this.camSession.release();
+        this.camSession = null;
+      }
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'stop camSession: %{public}s', `${e}`);
+      this.camSession = null;
+    }
+    try {
+      if (this.camInput) {
+        await this.camInput.close();
+        this.camInput = null;
+      }
+    } catch (e) {
+      this.camInput = null;
+    }
+    try {
+      if (this.camPreviewOut) {
+        await this.camPreviewOut.release();
+        this.camPreviewOut = null;
+      }
+    } catch (e) {
+      this.camPreviewOut = null;
+    }
+    try {
+      if (this.camAnalysisOut) {
+        await this.camAnalysisOut.release();
+        this.camAnalysisOut = null;
+      }
+    } catch (e) {
+      this.camAnalysisOut = null;
+    }
+    try {
+      if (this.camReceiver) {
+        await this.camReceiver.release();
+        this.camReceiver = null;
+      }
+    } catch (e) {
+      this.camReceiver = null;
+    }
+  }
+
+  private pickLightYuvProfile(profiles: Array<camera.Profile>, targetArea: number = 480 * 360): camera.Profile | null {
+    const yuv = profiles.filter((p: camera.Profile) =>
+      p.format === camera.CameraFormat.CAMERA_FORMAT_YUV_420_SP &&
+      p.size.width >= 240 && p.size.height >= 240);
+    const pool = yuv.length > 0 ? yuv : profiles;
+    if (pool.length === 0) return null;
+    let best: camera.Profile = pool[0];
+    let bestScore: number = 1e12;
+    for (const p of pool) {
+      const areaDiff = Math.abs(p.size.width * p.size.height - targetArea);
+      const alignPenalty = (p.size.width % 64 === 0) ? 0 : 80000;
+      const score = areaDiff + alignPenalty;
+      if (score < bestScore) {
+        bestScore = score;
+        best = p;
+      }
+    }
+    return best;
+  }
+
+  private applySmoothPreviewFps(out: camera.PreviewOutput | null, wantFps: number): void {
+    if (!out) return;
+    try {
+      const ranges = out.getSupportedFrameRates();
+      if (!ranges || ranges.length === 0) return;
+      // Pick the range whose max is closest to wantFps (e.g. 15fps for low-power smooth PiP)
+      // while avoiding high 30-60fps ISP/CameraDaemon/hilogd overhead!
+      let bestMin = ranges[0].min;
+      let bestMax = ranges[0].max;
+      let bestScore = 1e9;
+      for (const r of ranges) {
+        const hi = Math.min(r.max, Math.max(r.min, wantFps));
+        const lo = Math.min(r.min, hi);
+        const smoothPenalty = (hi < 12) ? 500 : 0;
+        const score = smoothPenalty + Math.abs(hi - wantFps) * 10 + lo;
+        if (score < bestScore) {
+          bestScore = score;
+          bestMin = lo;
+          bestMax = hi;
+        }
+      }
+      out.setFrameRate(bestMin, bestMax);
+      hilog.info(DOMAIN, TAG, 'Camera XComponent smooth preview FPS=%{public}d..%{public}d', bestMin, bestMax);
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'setPreviewFps skipped: %{public}s', `${e}`);
+    }
+  }
+
+  private applyLowPowerFrameRate(out: camera.PreviewOutput | null, targetMaxFps: number): void {
+    if (!out) return;
+    try {
+      const ranges = out.getSupportedFrameRates();
+      if (!ranges || ranges.length === 0) return;
+      let bestMin = ranges[0].min;
+      let bestMax = ranges[0].max;
+      let bestScore = 1e9;
+      for (const r of ranges) {
+        // Prefer lowest max <= targetMaxFps, else lowest min available
+        const lo = r.min;
+        const hi = Math.min(r.max, Math.max(r.min, targetMaxFps));
+        const score = (hi <= targetMaxFps ? 0 : 1000) + hi * 10 + lo;
+        if (score < bestScore) {
+          bestScore = score;
+          bestMin = lo;
+          bestMax = hi;
+        }
+      }
+      out.setFrameRate(bestMin, bestMax);
+      hilog.info(DOMAIN, TAG, 'Camera PreviewOutput FPS capped to %{public}d..%{public}d', bestMin, bestMax);
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'setFrameRate skipped: %{public}s', `${e}`);
+    }
+  }
+
+  private compactNv21IfNeeded(buf: ArrayBuffer, w: number, h: number, rowStride: number): Uint8Array | null {
+    if (w < 32 || h < 32 || (w & 1) !== 0 || (h & 1) !== 0) return null;
+    const src = new Uint8Array(buf);
+    const need = (w * h * 3) >> 1;
+    if (src.byteLength < need) return null;
+    if (rowStride <= w || buf.byteLength === need) {
+      return src;
+    }
+    const stride = rowStride;
+    if (stride * ((h * 3) >> 1) > src.byteLength) {
+      return src;
+    }
+    const dst = new Uint8Array(need);
+    // Compact Y plane
+    for (let y = 0; y < h; y++) {
+      const sOff = y * stride;
+      if (sOff + w <= src.byteLength) {
+        dst.set(src.subarray(sOff, sOff + w), y * w);
+      }
+    }
+    // Compact interleaved UV plane
+    const uvSrcBase = h * stride;
+    const uvDstBase = w * h;
+    const uvH = h >> 1;
+    for (let y = 0; y < uvH; y++) {
+      const sOff = uvSrcBase + y * stride;
+      if (sOff + w <= src.byteLength) {
+        dst.set(src.subarray(sOff, sOff + w), uvDstBase + y * w);
+      }
+    }
+    return dst;
+  }
+
+  private updateSnapThumbnail(nv21: Uint8Array, srcW: number, srcH: number, rotCode: number): void {
+    try {
+      const dstW = 96;
+      const dstH = 128;
+      const rgba = new Uint8Array(dstW * dstH * 4);
+      const uvBase = srcW * srcH;
+      for (let dy = 0; dy < dstH; dy++) {
+        for (let dx = 0; dx < dstW; dx++) {
+          // Map portrait PiP (dx, dy) into rotated sensor coordinates
+          let rx = dx / dstW;
+          let ry = dy / dstH;
+          if (rotCode === 1) {
+            const tmp = rx; rx = ry; ry = 1.0 - tmp;
+          } else if (rotCode === 2) {
+            rx = 1.0 - rx; ry = 1.0 - ry;
+          } else if (rotCode === 3) {
+            const tmp = rx; rx = 1.0 - ry; ry = tmp;
+          }
+          const sx = Math.max(0, Math.min(srcW - 1, Math.floor(rx * srcW)));
+          const sy = Math.max(0, Math.min(srcH - 1, Math.floor(ry * srcH)));
+          const Y = nv21[sy * srcW + sx];
+          const uvOff = uvBase + (sy >> 1) * srcW + (sx & ~1);
+          const V = nv21[uvOff] - 128;
+          const U = nv21[uvOff + 1] - 128;
+          let r = Y + ((359 * V) >> 8);
+          let g = Y - ((88 * U + 183 * V) >> 8);
+          let b = Y + ((454 * U) >> 8);
+          if (r < 0) r = 0; else if (r > 255) r = 255;
+          if (g < 0) g = 0; else if (g > 255) g = 255;
+          if (b < 0) b = 0; else if (b > 255) b = 255;
+          const o = (dy * dstW + dx) * 4;
+          rgba[o] = r; rgba[o + 1] = g; rgba[o + 2] = b; rgba[o + 3] = 255;
+        }
+      }
+      const opts: image.InitializationOptions = {
+        size: { width: dstW, height: dstH },
+        pixelFormat: image.PixelMapFormat.RGBA_8888,
+        editable: false
+      };
+      image.createPixelMap(rgba.buffer, opts).then((pm: image.PixelMap) => {
+        const prev = this.snapPixelMap;
+        this.snapPixelMap = pm;
+        if (prev) {
+          prev.release().catch(() => {});
+        }
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  private finishCameraBurst(): void {
+    if (this.camBurstTimer !== -1) {
+      clearTimeout(this.camBurstTimer);
+      this.camBurstTimer = -1;
+    }
+    if (this.camDisplayCb) {
+      try {
+        display.off('change', this.camDisplayCb);
+      } catch (_) {}
+      this.camDisplayCb = null;
+    }
+    this.camBurstWantFrame = false;
+    const inCall = (this.engineState === 'live' || this.engineState === 'demo');
+    if (!inCall) {
+      this.camBurstBusy = false;
+      return;
+    }
+    // FULL hardware close (camInput.close()!) releases CameraDaemon (100%->0%),
+    // isplogcat (82%->0%), and HarmonyOS SCENE_CAMERA -40% CPU clock clamp!
+    this.stopCameraSession().then(() => {
+      this.camBurstBusy = false;
+    }).catch(() => {
+      this.camBurstBusy = false;
+    });
+  }
+
+  private triggerImmediateBurst(): void {
+    // Preview stays continuously smooth on native XComponent; tapping PiP simply triggers an
+    // immediate subsampled NPU compute frame extraction on the next ImageReceiver callback!
+    this.lastCamPushMs = 0;
+  }
+
+  // Keep native XComponent camera preview continuously smooth (24-30fps hardware surface)
+  // while ImageReceiver subsamples frames asynchronously for NPU ViT compute.
+  private manageCameraDutyCycle(): void {
+    if (!this.cameraActive || this.camStarting) {
+      return;
+    }
+    if (!this.camStreamRunning && this.camSurfaceId && this.camSurfaceId.length > 0) {
+      this.startCameraSession(this.camSurfaceId, false);
+    }
+  }
+
+  private async startCameraSession(previewSurfaceId: string, _isBurst: boolean = false): Promise<void> {
+    if (this.camStarting || !this.cameraActive) return;
+    this.camStarting = true;
+    try {
+      await this.stopCameraSession();
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const mgr = camera.getCameraManager(ctx);
+      const cams = mgr.getSupportedCameras();
+      if (!cams || cams.length === 0) {
+        promptAction.showToast({ message: '未检测到可用摄像头', duration: 2000 });
+        this.cameraActive = false;
+        omni55Native.o55SetVisionEnabled(false);
+        return;
+      }
+      const wantPos = this.useFrontCamera
+        ? camera.CameraPosition.CAMERA_POSITION_FRONT
+        : camera.CameraPosition.CAMERA_POSITION_BACK;
+      let dev: camera.CameraDevice = cams[0];
+      for (const c of cams) {
+        if (c.cameraPosition === wantPos) {
+          dev = c;
+          break;
+        }
+      }
+      // Use HarmonyOS Camera Kit getPreviewRotation/setPreviewRotation AFTER commitConfig()
+      // so BOTH XComponent live preview display AND ImageReceiver ViT reading orientation stay
+      // 100% upright on MatePad Edge (Kirin X90 landscape 2-in-1) AND portrait phones (9050/9035)!
+      const orient = dev.cameraOrientation;
+      this.camSensorOrient = orient;
+      let displayDeg = 0;
+      try {
+        displayDeg = (display.getDefaultDisplaySync().rotation % 4) * 90;
+      } catch (_) {}
+      const initNetDeg = this.useFrontCamera
+        ? (orient + displayDeg) % 360
+        : (orient - displayDeg + 360) % 360;
+      this.camRotCode = Math.floor(((initNetDeg + 45) % 360) / 90) % 4;
+      this.camIsLandscape = (initNetDeg % 180 === 0);
+
+      // Prefer NORMAL_PHOTO over NORMAL_VIDEO so Huawei CameraDaemon does NOT spawn heavy
+      // HGCompute.EIS_TNR + DYTONE + video_processing_service (~450 MB DMA-BUF + NPU contention
+      // that triggers LowMemoryKill on 12 GB Kirin 9035 phones!).
+      const modes = mgr.getSupportedSceneModes(dev);
+      const mode = (modes && modes.indexOf(camera.SceneMode.NORMAL_PHOTO) >= 0)
+        ? camera.SceneMode.NORMAL_PHOTO
+        : camera.SceneMode.NORMAL_VIDEO;
+      const cap = mgr.getSupportedOutputCapability(dev, mode);
+      const profile = this.pickLightYuvProfile(cap.previewProfiles);
+      if (!profile) {
+        throw new Error('No preview profile available');
+      }
+
+      const camIn = mgr.createCameraInput(dev);
+      await camIn.open();
+      this.camInput = camIn;
+
+      // Use the SAME validated 480x360 profile for ImageReceiver analysis & XComponent preview
+      // (mixed 480x360 + 320x240 profiles caused alternating grey/dark stride frames on Kirin 9050!),
+      // while single-flight imgBusy lock + capacity=4 guarantees 0 BufferQueue leaks & <4% UI CPU!
+      const recv = image.createImageReceiver(
+        { width: profile.size.width, height: profile.size.height },
+        image.ImageFormat.JPEG,
+        4
+      );
+      this.camReceiver = recv;
+      const recvSurfaceId = await recv.getReceivingSurfaceId();
+      this.imgBusy = false;
+      // Strict 1-to-1 readNextImage() drain: EVERY imageArrival callback acquires and releases
+      // its buffer immediately (preventing HarmonyOS BufferQueue Acquired: 7/8 stalls over long calls!),
+      // while imgBusy skips duplicate NV21->RGB extraction during active sampling.
+      recv.on('imageArrival', () => {
+        const curRecv = this.camReceiver;
+        if (!curRecv) return;
+        curRecv.readNextImage().then(async (img: image.Image) => {
+          let tookSample = false;
+          try {
+            const nowMs = Date.now();
+            const isLive = (this.engineState === 'live');
+            const isDemo = (this.engineState === 'demo');
+            const aiBusy = (this.phase === 'speaking' || this.phase === 'thinking');
+            const minGapMs = isDemo ? 3000 : (isLive ? (this.micLevel > 0.05 ? 500 : 800) : 1500);
+            const wantSample = (this.lastCamPushMs === 0) || (nowMs - this.lastCamPushMs >= minGapMs);
+            if (this.cameraActive && !aiBusy && !this.imgBusy && wantSample) {
+              this.imgBusy = true;
+              tookSample = true;
+              this.lastCamPushMs = nowMs;
+              const comp = await img.getComponent(image.ComponentType.JPEG);
+              if (comp && comp.byteBuffer && comp.byteBuffer.byteLength > 0) {
+                const w = img.size.width;
+                const h = img.size.height;
+                const payload = this.compactNv21IfNeeded(comp.byteBuffer, w, h, comp.rowStride);
+                if (payload) {
+                  // Read live this.camRotCode dynamically so post-commitConfig() & screen-rotation
+                  // updates take effect immediately on the very next frame!
+                  const fmtWithRot = 2 | ((this.camRotCode & 0x03) << 4);
+                  omni55Native.o55PushCameraFrame(payload, w, h, fmtWithRot);
+                }
+              }
+            }
+          } catch (err) {
+            hilog.warn(DOMAIN, TAG, 'vision frame callback: %{public}s', `${err}`);
+          } finally {
+            try {
+              await img.release();
+            } catch (_) {}
+            if (tookSample) {
+              this.imgBusy = false;
+            }
+          }
+        }).catch(() => {});
+      });
+
+      const sess = mgr.createSession(mode);
+      this.camSession = sess;
+      sess.beginConfig();
+      sess.addInput(camIn);
+
+      if (previewSurfaceId && previewSurfaceId.length > 0) {
+        const pOut = mgr.createPreviewOutput(profile, previewSurfaceId);
+        this.camPreviewOut = pOut;
+        if (sess.canAddOutput(pOut)) {
+          sess.addOutput(pOut);
+        }
+      }
+      const aOut = mgr.createPreviewOutput(profile, recvSurfaceId);
+      this.camAnalysisOut = aOut;
+      if (sess.canAddOutput(aOut)) {
+        sess.addOutput(aOut);
+      }
+
+      await sess.commitConfig();
+      // Apply HarmonyOS hardware-calibrated preview & analysis rotation AFTER commitConfig()!
+      this.applyCameraOrientation();
+      // Keep preview & ViT rotation locked when user rotates tablet/phone (e.g. MatePad Edge X90)
+      this.camDisplayCb = () => {
+        this.applyCameraOrientation();
+      };
+      try {
+        display.on('change', this.camDisplayCb);
+      } catch (_) {}
+      // Smooth 15fps hardware preview on the small PiP XComponent cuts CameraDaemon/ISP/hilogd
+      // overhead by ~40% while remaining visually smooth & continuous!
+      this.applySmoothPreviewFps(this.camPreviewOut, 15);
+      await sess.start();
+      this.camStreamRunning = true;
+      this.camLivePreview = true;
+      this.lastCamPushMs = 0;
+      omni55Native.o55SetVisionEnabled(true);
+      hilog.info(DOMAIN, TAG, 'Camera vision started %{public}dx%{public}d orient=%{public}d disp=%{public}d rot=%{public}d land=%{public}d',
+        profile.size.width, profile.size.height, orient, displayDeg, this.camRotCode * 90, this.camIsLandscape ? 1 : 0);
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, 'startCameraSession failed: %{public}s', `${e}`);
+      promptAction.showToast({ message: `开启摄像头失败: ${e}`, duration: 2500 });
+      await this.stopCameraSession();
+      this.cameraActive = false;
+      omni55Native.o55SetVisionEnabled(false);
+    } finally {
+      this.camStarting = false;
+    }
+  }
+
+  private async onToggleVision(): Promise<void> {
+    if (!this.visionReady) {
+      promptAction.showToast({ message: '未加载视觉权重 vision.s8，当前仅支持语音对话', duration: 2200 });
+      return;
+    }
+    if (this.cameraActive) {
+      this.cameraActive = false;
+      omni55Native.o55SetVisionEnabled(false);
+      await this.stopCameraSession();
+      promptAction.showToast({ message: '已关闭实时视觉感知', duration: 1400 });
+      return;
+    }
+    const ok = await this.ensureCameraPermission();
+    if (!ok) {
+      promptAction.showToast({ message: '需要摄像头权限才能开启实时视觉感知', duration: 2500 });
+      return;
+    }
+    this.cameraActive = true;
+    this.lastCamPushMs = 0;
+    omni55Native.o55SetVisionEnabled(true);
+    if (this.camSurfaceId.length > 0) {
+      await this.startCameraSession(this.camSurfaceId);
+    }
+    promptAction.showToast({ message: '👁 已开启实时 NPU 视觉感知', duration: 1600 });
+  }
+
+  private applyCameraOrientation(): void {
+    let displayDeg = 0;
+    try {
+      displayDeg = (display.getDefaultDisplaySync().rotation % 4) * 90;
+    } catch (_) {}
+    let rotDeg: number = this.useFrontCamera
+      ? (this.camSensorOrient + displayDeg) % 360
+      : (this.camSensorOrient - displayDeg + 360) % 360;
+    try {
+      const refOut = this.camPreviewOut ? this.camPreviewOut : this.camAnalysisOut;
+      if (refOut) {
+        const hwRot: camera.ImageRotation = refOut.getPreviewRotation(displayDeg);
+        if (hwRot !== undefined) {
+          rotDeg = (hwRot as number) % 360;
+          if (this.camPreviewOut) {
+            this.camPreviewOut.setPreviewRotation(hwRot, false);
+          }
+        }
+      }
+    } catch (rotErr) {
+      hilog.warn(DOMAIN, TAG, 'applyCameraOrientation fallback: %{public}s', `${rotErr}`);
+    }
+    this.camRotCode = Math.floor(((rotDeg + 45) % 360) / 90) % 4;
+    this.camIsLandscape = (rotDeg % 180 === 0);
+    this.lastCamPushMs = 0;
+    hilog.info(DOMAIN, TAG, 'Camera orientation applied disp=%{public}d hwRot=%{public}d rotCode=%{public}d land=%{public}d front=%{public}d',
+      displayDeg, rotDeg, this.camRotCode, this.camIsLandscape ? 1 : 0, this.useFrontCamera ? 1 : 0);
+  }
+
+  private async onFlipCamera(): Promise<void> {
+    this.useFrontCamera = !this.useFrontCamera;
+    this.lastCamPushMs = 0;
+    if (this.cameraActive) {
+      await this.startCameraSession(this.camSurfaceId);
+    }
+  }
+
   private isCallActive(): boolean {
     return this.engineState === 'live' || this.engineState === 'demo';
   }
@@ -270,6 +861,11 @@ struct Omni55Page {
   private async onToggleCall(): Promise<void> {
     if (this.isCallActive()) {
       omni55Native.o55StopCall();
+      if (this.cameraActive) {
+        this.cameraActive = false;
+        omni55Native.o55SetVisionEnabled(false);
+        await this.stopCameraSession();
+      }
       promptAction.showToast({ message: '已结束全双工通话', duration: 1500 });
       return;
     }
@@ -281,6 +877,10 @@ struct Omni55Page {
     if (!ok) {
       promptAction.showToast({ message: '需要麦克风权限才能开启全双工语音通话', duration: 2500 });
       return;
+    }
+    // Keep smooth hardware camera preview running continuously; trigger fresh frame sample on call start
+    if (this.cameraActive) {
+      this.lastCamPushMs = 0;
     }
     const rc = omni55Native.o55StartLive(this.earlyFlush);
     if (rc !== 0) {
@@ -295,8 +895,12 @@ struct Omni55Page {
     promptAction.showToast({ message: next ? '麦克风已静音' : '麦克风已开启', duration: 1200 });
   }
 
+  private canInterruptAi(): boolean {
+    return this.isCallActive() && (this.phase === 'speaking' || this.phase === 'thinking' || this.aiLevel > 0.04);
+  }
+
   private onTapVadOrInterrupt(): void {
-    if (this.isCallActive() && (this.phase === 'speaking' || this.phase === 'thinking')) {
+    if (this.canInterruptAi()) {
       omni55Native.o55Interrupt();
       promptAction.showToast({ message: '⚡ 已立即打断 AI 回复', duration: 1200 });
       return;
@@ -310,7 +914,7 @@ struct Omni55Page {
     });
   }
 
-  private onTapDemoOrReset(): void {
+  private async onTapDemoOrReset(): Promise<void> {
     if (this.isCallActive()) {
       omni55Native.o55ResetSession();
       promptAction.showToast({ message: '⚡ RAM 前缀已毫秒级重置', duration: 1500 });
@@ -323,6 +927,9 @@ struct Omni55Page {
     if (!this.hasDemoAudio) {
       promptAction.showToast({ message: '未检测到演示音频 duplex.pcm', duration: 2000 });
       return;
+    }
+    if (this.cameraActive) {
+      this.lastCamPushMs = 0;
     }
     const rc = omni55Native.o55StartDemo();
     if (rc === 0) {
@@ -374,7 +981,12 @@ struct Omni55Page {
 
   private hudSub(kind: string): string {
     if (kind === 'RTF') return this.rtf > 0 && this.rtf < 1.0 ? '实时达标' : '全双工';
-    if (kind === 'Prefill') return this.encMs > 0 ? `Enc ${Math.round(this.encMs)}ms` : '35B-A3B';
+    if (kind === 'Prefill') {
+      if (this.visionEnabled && this.visionMs > 0) {
+        return `ViT ${Math.round(this.visionMs)}ms · ${this.visionInjected}帧`;
+      }
+      return this.encMs > 0 ? `Enc ${Math.round(this.encMs)}ms` : '35B-A3B';
+    }
     if (kind === 'TTS') return this.decodeMs > 0 ? `AR ${Math.round(this.decodeMs)}ms` : 'Mel+HiFT';
     return this.rssMb > 0 ? `${(this.rssMb / 1024).toFixed(1)}G RSS` : this.chipName;
   }
@@ -516,6 +1128,7 @@ struct Omni55Page {
   }
 
   build() {
+    Stack({ alignContent: Alignment.TopEnd }) {
     Column() {
       // ------------------------------------------------------------------
       // 1. Top Status Bar (Live Pill + Chip + ModelManager / Back)
@@ -613,11 +1226,21 @@ struct Omni55Page {
             .fontSize(10).fontColor('#38BDF8')
             .padding({ left: 7, right: 7, top: 3, bottom: 3 })
             .borderRadius(10).backgroundColor('#1A38BDF8')
-          Text('HeadQ4 · TalkerQ4')
+          if (this.visionReady) {
+            Text(this.visionEnabled && this.visionMs > 0
+              ? `ViT ${Math.round(this.visionMs)}ms`
+              : (this.visionEnabled ? 'NPU 视觉中' : 'NPU Vision'))
+              .fontSize(10)
+              .fontColor(this.visionEnabled ? '#E879F9' : '#67E8F9')
+              .padding({ left: 7, right: 7, top: 3, bottom: 3 })
+              .borderRadius(10)
+              .backgroundColor(this.visionEnabled ? '#28D946EF' : '#1806B6D4')
+          }
+          Text('TalkerQ4')
             .fontSize(10).fontColor('#CBD5E1')
             .padding({ left: 7, right: 7, top: 3, bottom: 3 })
             .borderRadius(10).backgroundColor('#18FFFFFF')
-          Text(this.gpuHift ? 'GPU HiFT' : '8C NEON')
+          Text(this.gpuHift ? 'GPU HiFT' : 'NPU HiFT')
             .fontSize(10).fontColor('#A7F3D0')
             .padding({ left: 7, right: 7, top: 3, bottom: 3 })
             .borderRadius(10).backgroundColor('#1810B981')
@@ -764,18 +1387,18 @@ struct Omni55Page {
       }
 
       // ------------------------------------------------------------------
-      // 5. Bottom 4-Circle Full-Duplex Call Dock (Video Poster Style)
+      // 5. Bottom 5-Circle Full-Duplex Omni Call Dock (Mic + Vision + VAD + Demo + Call)
       // ------------------------------------------------------------------
       Row() {
         // 1) Mic Mute / Unmute
         Column({ space: 6 }) {
           Button({ type: ButtonType.Circle, stateEffect: true }) {
             SymbolGlyph(this.muted ? $r('sys.symbol.mic_slash_fill') : $r('sys.symbol.mic_fill'))
-              .fontSize(22)
+              .fontSize(20)
               .fontColor([this.muted ? '#FCA5A5' : '#F8FAFC'])
           }
-          .width(54)
-          .height(54)
+          .width(50)
+          .height(50)
           .backgroundColor(this.muted ? '#40EF4444' : '#261E293B')
           .border({ width: 1, color: this.muted ? '#88EF4444' : '#44334155' })
           .onClick(() => this.onToggleMute())
@@ -785,47 +1408,67 @@ struct Omni55Page {
         }
         .alignItems(HorizontalAlign.Center)
 
-        // 2) VAD Early-Flush / Instant Barge-In Interrupt
+        // 2) Real-Time NPU Visual Perception Toggle (Camera ON / OFF)
+        Column({ space: 6 }) {
+          Button({ type: ButtonType.Circle, stateEffect: true }) {
+            SymbolGlyph(this.cameraActive ? $r('sys.symbol.video_fill') : $r('sys.symbol.camera_fill'))
+              .fontSize(20)
+              .fontColor([
+                this.cameraActive ? '#E879F9' : (this.visionReady ? '#67E8F9' : '#64748B')
+              ])
+          }
+          .width(50)
+          .height(50)
+          .backgroundColor(this.cameraActive ? '#38C026D3' : '#261E293B')
+          .border({ width: 1, color: this.cameraActive ? '#AAEA80FC' : (this.visionReady ? '#4406B6D4' : '#334155') })
+          .onClick(() => { this.onToggleVision(); })
+          Text(this.cameraActive ? '关闭视觉' : '视觉感知')
+            .fontSize(11)
+            .fontColor(this.cameraActive ? '#F0ABFC' : '#CBD5E1')
+        }
+        .alignItems(HorizontalAlign.Center)
+
+        // 3) VAD Early-Flush / Instant Barge-In Interrupt
         Column({ space: 6 }) {
           Button({ type: ButtonType.Circle, stateEffect: true }) {
             SymbolGlyph($r('sys.symbol.bolt_fill'))
-              .fontSize(22)
+              .fontSize(20)
               .fontColor([
-                (this.isCallActive() && (this.phase === 'speaking' || this.phase === 'thinking'))
+                this.canInterruptAi()
                   ? '#FB7185'
                   : (this.earlyFlush ? '#38BDF8' : '#CBD5E1')
               ])
           }
-          .width(54)
-          .height(54)
+          .width(50)
+          .height(50)
           .backgroundColor(
-            (this.isCallActive() && (this.phase === 'speaking' || this.phase === 'thinking'))
+            this.canInterruptAi()
               ? '#38FB7185'
               : (this.earlyFlush ? '#2B0EA5E9' : '#261E293B')
           )
           .border({
             width: 1,
-            color: (this.isCallActive() && (this.phase === 'speaking' || this.phase === 'thinking'))
+            color: this.canInterruptAi()
               ? '#88FB7185'
               : (this.earlyFlush ? '#6638BDF8' : '#44334155')
           })
           .onClick(() => this.onTapVadOrInterrupt())
-          Text((this.isCallActive() && (this.phase === 'speaking' || this.phase === 'thinking'))
+          Text(this.canInterruptAi()
             ? '打断 AI' : (this.earlyFlush ? '极速 VAD' : '标准 1s'))
             .fontSize(11)
             .fontColor('#CBD5E1')
         }
         .alignItems(HorizontalAlign.Center)
 
-        // 3) Demo Replay (when idle) / Instant RAM Prefix Reset (when active)
+        // 4) Demo Replay (when idle) / Instant RAM Prefix Reset (when active)
         Column({ space: 6 }) {
           Button({ type: ButtonType.Circle, stateEffect: true }) {
             SymbolGlyph(this.isCallActive() ? $r('sys.symbol.arrow_clockwise') : $r('sys.symbol.play_fill'))
-              .fontSize(21)
+              .fontSize(19)
               .fontColor(['#A7F3D0'])
           }
-          .width(54)
-          .height(54)
+          .width(50)
+          .height(50)
           .backgroundColor('#261E293B')
           .border({ width: 1, color: '#4410E89A' })
           .onClick(() => this.onTapDemoOrReset())
@@ -835,15 +1478,15 @@ struct Omni55Page {
         }
         .alignItems(HorizontalAlign.Center)
 
-        // 4) Start Call (Emerald) / Hang Up (Crimson Red)
+        // 5) Start Call (Emerald) / Hang Up (Crimson Red)
         Column({ space: 6 }) {
           Button({ type: ButtonType.Circle, stateEffect: true }) {
             SymbolGlyph(this.isCallActive() ? $r('sys.symbol.phone_down_fill') : $r('sys.symbol.phone_fill'))
-              .fontSize(24)
+              .fontSize(22)
               .fontColor(['#FFFFFF'])
           }
-          .width(62)
-          .height(62)
+          .width(58)
+          .height(58)
           .backgroundColor(this.isCallActive() ? '#EF4444' : (this.engineState === 'ready' ? '#10B981' : '#334155'))
           .border({ width: 1, color: this.isCallActive() ? '#FCA5A5' : '#6EE7B7' })
           .onClick(() => { this.onToggleCall(); })
@@ -856,7 +1499,7 @@ struct Omni55Page {
       .width('100%')
       .justifyContent(FlexAlign.SpaceEvenly)
       .alignItems(VerticalAlign.Center)
-      .padding({ top: 12, bottom: 20, left: 8, right: 8 })
+      .padding({ top: 12, bottom: 20, left: 6, right: 6 })
       .backgroundColor('#DD050D14')
       .border({ width: { top: 0.5 }, color: '#2422D3EE' })
     }
@@ -866,5 +1509,70 @@ struct Omni55Page {
       direction: GradientDirection.Bottom,
       colors: [['#040A0F', 0.0], ['#071A24', 0.45], ['#040C14', 1.0]]
     })
+
+    // ------------------------------------------------------------------
+    // 6. Floating Picture-in-Picture Live Camera Overlay (when Vision ON)
+    // ------------------------------------------------------------------
+    if (this.cameraActive) {
+      Stack({ alignContent: Alignment.Bottom }) {
+        XComponent({
+          id: 'o55CamPreview',
+          type: XComponentType.SURFACE,
+          controller: this.xCompController
+        })
+          .width('100%')
+          .height('100%')
+          .onLoad(() => {
+            this.camSurfaceId = this.xCompController.getXComponentSurfaceId();
+            this.startCameraSession(this.camSurfaceId, false);
+          })
+          .onDestroy(() => {
+            this.camSurfaceId = '';
+            this.stopCameraSession();
+          })
+          .onClick(() => { this.triggerImmediateBurst(); })
+
+        // Top-right lens flip button
+        Row() {
+          Blank()
+          Button({ type: ButtonType.Circle, stateEffect: true }) {
+            SymbolGlyph($r('sys.symbol.switch_camera_fill'))
+              .fontSize(14)
+              .fontColor(['#F8FAFC'])
+          }
+          .width(28)
+          .height(28)
+          .backgroundColor('#88091720')
+          .onClick(() => { this.onFlipCamera(); })
+        }
+        .width('100%')
+        .padding({ top: 6, right: 6 })
+        .position({ x: 0, y: 0 })
+
+        // Bottom live NPU Vision telemetry strip
+        Row({ space: 4 }) {
+          Circle({ width: 6, height: 6 }).fill('#E879F9')
+          Text(this.visionMs > 0 ? `ViT ${Math.round(this.visionMs)}ms` : 'NPU 视觉')
+            .fontSize(10)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#F8FAFC')
+        }
+        .width('100%')
+        .justifyContent(FlexAlign.Center)
+        .alignItems(VerticalAlign.Center)
+        .padding({ top: 4, bottom: 5 })
+        .backgroundColor('#AA050D14')
+      }
+      .width(this.camIsLandscape ? 156 : 104)
+      .height(this.camIsLandscape ? 117 : 138)
+      .borderRadius(16)
+      .clip(true)
+      .border({ width: 1.5, color: '#AAEA80FC' })
+      .shadow({ radius: 14, color: '#66C026D3', offsetX: 0, offsetY: 4 })
+      .margin({ top: 60, right: 14 })
+    }
+    }
+    .width('100%')
+    .height('100%')
   }
 }

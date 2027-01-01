@@ -99,7 +99,7 @@ inline void convert(FILE*log,const std::string&dir){
     const auto ix=File(dir+"/index.w4").all<uint64_t>();
     require(ix.size()==81&&!memcmp(ix.data(),"O55W4v01",8),"layout");
     File src(dir+"/thinker.gguf"),out(tmp,"wb");
-    Team team(kirin_npu::isKirinX90()?8:4);
+    Team team((kirin_npu::isKirinX90()||kirin_npu::isKirin9050())?8:4);
     double start=now();
     bool directTarget=!kirin_npu::isKirinX90()&&bytes(dir+"/buffered")<=0;
     if(directTarget){

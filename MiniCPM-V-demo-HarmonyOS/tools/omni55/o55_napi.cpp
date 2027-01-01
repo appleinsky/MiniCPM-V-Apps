@@ -114,6 +114,44 @@ napi_value O55SetEarlyFlush(napi_env env, napi_callback_info info) {
     return nullptr;
 }
 
+napi_value O55SetVisionEnabled(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value argv[1]{};
+    napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
+    bool en = false;
+    if (argc >= 1) napi_get_value_bool(env, argv[0], &en);
+    session().setVisionEnabled(en);
+    return nullptr;
+}
+
+napi_value O55PushCameraFrame(napi_env env, napi_callback_info info) {
+    size_t argc = 4;
+    napi_value argv[4]{};
+    napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
+    if (argc < 4) return nullptr;
+    void *data = nullptr;
+    size_t len = 0;
+    bool isAb = false, isTa = false;
+    napi_is_arraybuffer(env, argv[0], &isAb);
+    napi_is_typedarray(env, argv[0], &isTa);
+    if (isAb) {
+        if (napi_get_arraybuffer_info(env, argv[0], &data, &len) != napi_ok) return nullptr;
+    } else if (isTa) {
+        napi_typedarray_type ttype;
+        napi_value ab = nullptr;
+        size_t byteOff = 0;
+        if (napi_get_typedarray_info(env, argv[0], &ttype, &len, &data, &ab, &byteOff) != napi_ok) return nullptr;
+    } else {
+        return nullptr;
+    }
+    int32_t w = 0, h = 0, fmt = 0;
+    napi_get_value_int32(env, argv[1], &w);
+    napi_get_value_int32(env, argv[2], &h);
+    napi_get_value_int32(env, argv[3], &fmt);
+    session().pushCameraFrame(static_cast<const uint8_t *>(data), len, w, h, fmt);
+    return nullptr;
+}
+
 napi_value O55Interrupt(napi_env, napi_callback_info) {
     session().interrupt();
     return nullptr;
@@ -142,7 +180,9 @@ static napi_value RegisterOmni55Exports(napi_env env, napi_value exports) {
         { "o55StartDemo",     nullptr, O55StartDemo,     nullptr, nullptr, nullptr, napi_default, nullptr },
         { "o55StopCall",      nullptr, O55StopCall,      nullptr, nullptr, nullptr, napi_default, nullptr },
         { "o55SetMuted",      nullptr, O55SetMuted,      nullptr, nullptr, nullptr, napi_default, nullptr },
-        { "o55SetEarlyFlush", nullptr, O55SetEarlyFlush, nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "o55SetEarlyFlush",    nullptr, O55SetEarlyFlush,    nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "o55SetVisionEnabled", nullptr, O55SetVisionEnabled, nullptr, nullptr, nullptr, napi_default, nullptr },
+        { "o55PushCameraFrame",  nullptr, O55PushCameraFrame,  nullptr, nullptr, nullptr, napi_default, nullptr },
         { "o55Interrupt",     nullptr, O55Interrupt,     nullptr, nullptr, nullptr, napi_default, nullptr },
         { "o55ResetSession",  nullptr, O55ResetSession,  nullptr, nullptr, nullptr, napi_default, nullptr },
         { "o55GetTelemetry",  nullptr, O55GetTelemetry,  nullptr, nullptr, nullptr, napi_default, nullptr },

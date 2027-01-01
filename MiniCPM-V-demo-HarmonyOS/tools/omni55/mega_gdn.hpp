@@ -77,14 +77,14 @@ struct MegaGdn {
             int hv = pm.headCur.fetch_add(1, std::memory_order_relaxed);
             if (hv >= Hv) break;
             const int hk = hv % Hk;
-            alignas(64) float qBuf[20][128];
-            alignas(64) float kBuf[20][128];
-            alignas(64) float vBuf[20][128];
-            alignas(64) float yBuf[20][128];
-            float beta[20], decay[20];
+            alignas(64) static thread_local float qBuf[40][128];
+            alignas(64) static thread_local float kBuf[40][128];
+            alignas(64) static thread_local float vBuf[40][128];
+            alignas(64) static thread_local float yBuf[40][128];
+            float beta[40], decay[40];
 
             // 1. Causal 4-tap conv1d + SiLU for Q, K, V channels of this head
-            auto convSlice = [&](int chBase, float out[20][128]) {
+            auto convSlice = [&](int chBase, float out[40][128]) {
                 for (int d = 0; d < 128; ++d) {
                     const int ch = chBase + d;
                     const float *inRow = cIn + size_t(ch) * convLen;
@@ -127,31 +127,36 @@ struct MegaGdn {
                 decay[t] = expf(g);
             }
 
-            // 4. L1-resident 2x128 tiled GDN recurrence (exact match to delta.inc)
+            // 4. L1-resident 4x128 write-once tiled GDN recurrence (halves Q/K/nextK loads &
+            // eliminates (T-1) redundant memory writes to ssm_states_all!)
             const float *sIn  = sInBase  + size_t(hv) * 128 * 128;
             float       *sOut = sOutBase + size_t(hv) * 128 * 128;
-            for (int j = 0; j < 128; j += 2) {
-                float       *row   = sOut + size_t(j) * 128;
-                const float *prior = sIn  + size_t(j) * 128;
-                float32x4_t keydot[2][4]{};
+            alignas(64) float sTile[4][128];
+            for (int j = 0; j < 128; j += 4) {
+                const float *prior = sIn + size_t(j) * 128;
+                float32x4_t keydot[4][4]{};
                 for (int i = 0; i < 128; i += 16) {
 #pragma unroll
                     for (int z = 0; z < 4; ++z) {
                         int h = i + 4 * z;
                         auto key = vld1q_f32(kBuf[0] + h);
 #pragma unroll
-                        for (int r = 0; r < 2; ++r)
-                            keydot[r][z] = vfmaq_f32(keydot[r][z], vld1q_f32(prior + 128 * r + h), key);
+                        for (int r = 0; r < 4; ++r) {
+                            auto sr = vld1q_f32(prior + 128 * r + h);
+                            vst1q_f32(sTile[r] + h, sr);
+                            keydot[r][z] = vfmaq_f32(keydot[r][z], sr, key);
+                        }
                     }
                 }
                 for (int t = 0; t < T; ++t) {
-                    float update[2];
+                    const float dec = decay[t], bt = beta[t];
+                    float update[4];
 #pragma unroll
-                    for (int r = 0; r < 2; ++r)
-                        update[r] = (vBuf[t][j + r] - reduce4(keydot[r]) * decay[t]) * beta[t];
-                    float32x4_t score[2][4]{};
+                    for (int r = 0; r < 4; ++r)
+                        update[r] = (vBuf[t][j + r] - reduce4(keydot[r]) * dec) * bt;
+                    float32x4_t score[4][4]{};
 #pragma unroll
-                    for (int r = 0; r < 2; ++r)
+                    for (int r = 0; r < 4; ++r)
                         for (int z = 0; z < 4; ++z) keydot[r][z] = vdupq_n_f32(0);
                     const float *nextK = (t + 1 < T) ? kBuf[t + 1] : nullptr;
                     for (int i = 0; i < 128; i += 16) {
@@ -162,20 +167,20 @@ struct MegaGdn {
                             auto key   = vld1q_f32(kBuf[t] + h);
                             auto look  = nextK ? vld1q_f32(nextK + h) : vdupq_n_f32(0);
 #pragma unroll
-                            for (int r = 0; r < 2; ++r) {
-                                auto a = vmulq_n_f32(vld1q_f32(prior + 128 * r + h), decay[t]);
+                            for (int r = 0; r < 4; ++r) {
+                                auto a = vmulq_n_f32(vld1q_f32(sTile[r] + h), dec);
                                 a = vfmaq_n_f32(a, key, update[r]);
-                                vst1q_f32(row + 128 * r + h, a);
+                                vst1q_f32(sTile[r] + h, a);
                                 score[r][z] = vfmaq_f32(score[r][z], a, query);
                                 if (nextK) keydot[r][z] = vfmaq_f32(keydot[r][z], a, look);
                             }
                         }
                     }
-                    prior = row;
 #pragma unroll
-                    for (int r = 0; r < 2; ++r)
+                    for (int r = 0; r < 4; ++r)
                         yBuf[t][j + r] = reduce4(score[r]) * scale;
                 }
+                memcpy(sOut + size_t(j) * 128, sTile, sizeof(sTile));
             }
 
             // 5. Fused Gated RMSNorm: RMSNorm(y, eps) * ssm_norm * SiLU(z) -> final_output
@@ -214,7 +219,7 @@ ggml_tensor *o55_mega_gdn(ggml_context *ctx,
     if (il < 0 || il >= 64 || !conv_input || !conv_kernel || !alpha || !beta || !ssm_dt || !ssm_a ||
         !state_in || !state_out || !z || !ssm_norm ||
         conv_kernel->ne[0] != 4 || state_in->ne[0] != 128 || state_in->ne[1] != 128 ||
-        state_in->ne[3] != 1 || alpha->ne[1] < 1 || alpha->ne[1] > 20 ||
+        state_in->ne[3] != 1 || alpha->ne[1] < 1 || alpha->ne[1] > 40 ||
         conv_input->type != GGML_TYPE_F32 || conv_kernel->type != GGML_TYPE_F32 ||
         alpha->type != GGML_TYPE_F32 || beta->type != GGML_TYPE_F32 ||
         state_in->type != GGML_TYPE_F32 || state_out->type != GGML_TYPE_F32 ||

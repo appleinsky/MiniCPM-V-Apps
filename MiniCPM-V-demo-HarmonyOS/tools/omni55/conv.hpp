@@ -126,6 +126,9 @@ struct Conv{
            ggml_nelements(b)!=w->ne[2])return nullptr;
         int frames=x->ne[0]-(w->ne[0]-1)*dilation,cin=w->ne[1],n=w->ne[2],k=cin*w->ne[0];
         if(frames<=0)return nullptr;
+        if(activeFlow->hiftNpu&&activeFlow->hiftNpu->ready){
+            if(auto*npuNode=activeFlow->hiftNpu->makeDirectConv(ctx,x,w,b,stride,dilation))return npuNode;
+        }
         // Precision GPU CausalHiFT threshold (inspired by Kirin 9050 v6.3):
         // offload only heavy late-stage upsampling convs to Maleoon GPU, keeping
         // small early-stage convs on 8-core NEON to eliminate OpenCL launch overhead & DDR contention.

@@ -56,7 +56,7 @@ string(REPLACE "${shared_marker}" [=[ggml_tensor * ffn_shexp = nullptr;
 string(REPLACE "beta = ggml_sigmoid(ctx0, beta);" "ggml_tensor * o55_beta_raw = beta;\n    beta = ggml_sigmoid(ctx0, beta);" model "${model}")
 string(REPLACE "ggml_tensor * conv_output_proper = ggml_ssm_conv(ctx0, conv_input, conv_kernel);" [=[
     if (n_seqs == 1 && cparams.n_rs_seq == 0 && head_k_dim == 128 && head_v_dim == 128 &&
-        conv_kernel_size == 4 && n_seq_tokens >= 1 && n_seq_tokens <= 20) {
+        conv_kernel_size == 4 && n_seq_tokens >= 1 && n_seq_tokens <= 40) {
         auto * z_4d = ggml_reshape_4d(ctx0, z, head_v_dim, num_v_heads, n_seq_tokens, 1);
         auto * s_dst = ggml_view_2d(ctx0, ssm_states_all, hparams.n_embd_s(), 1, ssm_states_all->nb[1],
             mctx_cur->get_head() * hparams.n_embd_s() * ggml_element_size(ssm_states_all));
@@ -91,7 +91,7 @@ if(pos LESS 0)
     message(FATAL_ERROR "Unexpected GDN state layout")
 endif()
 string(REPLACE "${mark}" "${mark}\n${delta}" ops "${ops}")
-string(REPLACE "memcpy(s_out, s_in, S_v * S_v * sizeof(float));" "if (kda || K != 1 || S_v != 128 || n_tokens > 20 || n_tokens < 1) memcpy(s_out, s_in, S_v * S_v * sizeof(float));" ops "${ops}")
+string(REPLACE "memcpy(s_out, s_in, S_v * S_v * sizeof(float));" "if (kda || K != 1 || S_v != 128 || n_tokens > 40 || n_tokens < 1) memcpy(s_out, s_in, S_v * S_v * sizeof(float));" ops "${ops}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${O55_DIR}/attention256.inc")
 file(READ "${O55_DIR}/attention256.inc" attn)
 set(fa "const bool use_split_kv_path = !use_ref")

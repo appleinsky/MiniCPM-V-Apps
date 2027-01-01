@@ -6,7 +6,7 @@ namespace o55 {
 // L1D-resident strips with 8-row register tiling so every weight line hits
 // L1D sequentially without 16 KB set-conflict misses or stack spills.
 template<int K,int N,bool K32>
-inline void singleLinear(const uint8_t*w,const float*scale,const int8_t*x,float xs,float*y){
+inline void singleLinearSlice(const uint8_t*w,const float*scale,const int8_t*x,float xs,float*y,int rowStart,int rowEnd){
     alignas(64) int8_t pairs[K];
     for(int i=0;i<K;i+=32){
         auto v=vld2q_s8(x+i);
@@ -15,7 +15,8 @@ inline void singleLinear(const uint8_t*w,const float*scale,const int8_t*x,float 
     const auto mask=vdupq_n_s8(-16);
     const int rowStride=K32?16:32;
     const int qOff=K32?2048:16;
-    for(int row=0;row<N;row+=128){
+    w+=size_t(rowStart)*K/2;
+    for(int row=rowStart;row<rowEnd;row+=128){
         alignas(64) int32_t sum[128]{};
         for(int i0=0;i0<K;i0+=256){
             for(int r0=0;r0<128;r0+=8){
@@ -44,6 +45,10 @@ inline void singleLinear(const uint8_t*w,const float*scale,const int8_t*x,float 
         for(int r=0;r<128;r++)y[row+r]=float(sum[r]/16)*scale[row+r]*xs;
         w+=128*K/2;
     }
+}
+template<int K,int N,bool K32>
+inline void singleLinear(const uint8_t*w,const float*scale,const int8_t*x,float xs,float*y){
+    singleLinearSlice<K,N,K32>(w,scale,x,xs,y,0,N);
 }
 // Process two tokens sharing the same expert in a single weight pass:
 // unpacks each W4 byte once and shares both nibbles across x0 and x1,
@@ -97,39 +102,54 @@ inline void pairLinear(const uint8_t*w,const float*scale,
         w+=128*K/2;
     }
 }
+inline void swiglu512_neon(float *gu) {
+    const float32x4_t one = vdupq_n_f32(1.f);
+    for (int i = 0; i < 512; i += 4) {
+        float32x4_t g = vld1q_f32(gu + i);
+        float32x4_t u = vld1q_f32(gu + 512 + i);
+        float32x4_t sig = vdivq_f32(g, vaddq_f32(one, fastExp4(vnegq_f32(g))));
+        vst1q_f32(gu + i, vmulq_f32(sig, u));
+    }
+}
+inline void roundFp16_2048_neon(float *y) {
+    for (int i = 0; i < 2048; i += 8) {
+        float16x8_t h = vcombine_f16(vcvt_f16_f32(vld1q_f32(y + i)), vcvt_f16_f32(vld1q_f32(y + i + 4)));
+        vst1q_f32(y + i, vcvt_f32_f16(vget_low_f16(h)));
+        vst1q_f32(y + i + 4, vcvt_f32_f16(vget_high_f16(h)));
+    }
+}
 template<bool K32>inline void singleExpert(const uint8_t*data,const int8_t*x,float sc,float rw,float*y){
     alignas(64) float gu[1024];
     singleLinear<2048,1024,K32>(data,(const float*)(data+guSize),x,sc,gu);
-    for(int i=0;i<512;i++)gu[i]=gu[i]*gu[i+512]/(1+std::exp(-gu[i]));
+    swiglu512_neon(gu);
     alignas(64) int8_t q[512];
     float hs;
     kirin_npu::quantizeVecToI8_NEON(gu,q,hs,512);
     singleLinear<512,2048,K32>(data+guSize+4096,(const float*)(data+recordSize-8192),q,hs*rw,y);
-    for(int i=0;i<2048;i++)y[i]=float((__fp16)y[i]);
+    roundFp16_2048_neon(y);
 }
 template<bool K32>inline void pairExpert(const uint8_t*data,
                                         const int8_t*x0,float sc0,float rw0,float*y0,
                                         const int8_t*x1,float sc1,float rw1,float*y1){
     alignas(64) float gu0[1024],gu1[1024];
     pairLinear<2048,1024,K32>(data,(const float*)(data+guSize),x0,sc0,x1,sc1,gu0,gu1);
-    for(int i=0;i<512;i++){
-        gu0[i]=gu0[i]*gu0[i+512]/(1+std::exp(-gu0[i]));
-        gu1[i]=gu1[i]*gu1[i+512]/(1+std::exp(-gu1[i]));
-    }
+    swiglu512_neon(gu0);
+    swiglu512_neon(gu1);
     alignas(64) int8_t q0[512],q1[512];
     float hs0,hs1;
     kirin_npu::quantizeVecToI8_NEON(gu0,q0,hs0,512);
     kirin_npu::quantizeVecToI8_NEON(gu1,q1,hs1,512);
     pairLinear<512,2048,K32>(data+guSize+4096,(const float*)(data+recordSize-8192),
                              q0,hs0*rw0,q1,hs1*rw1,y0,y1);
-    for(int i=0;i<2048;i++){y0[i]=float((__fp16)y0[i]);y1[i]=float((__fp16)y1[i]);}
+    roundFp16_2048_neon(y0);
+    roundFp16_2048_neon(y1);
 }
 // Bit-exact 2-bit LUT {-6, -2, +2, +6} matvec matching qwen4_moe_lut24_grp_p272.omc.
 // Pre-deinterleaves activation by stride-4 via vld4q_s8 and unpacks 64 weights
 // from 16 bytes with ZERO vqtbl1q_s8 permute stalls via exact x16 two's-complement
 // {-96, -32, +32, +96} shift/mask/sub arithmetic + 4 vdotq_s32 in 16 KB L1D blocks.
 template<int K,int N>
-inline void singleLinearLut2(const uint8_t*w,const float*scale,const int8_t*x,float xs,float*y){
+inline void singleLinearLut2Slice(const uint8_t*w,const float*scale,const int8_t*x,float xs,float*y,int rowStart,int rowEnd){
     alignas(64) int8_t quads[K];
     for(int i=0;i<K;i+=64){
         auto v=vld4q_s8(x+i);
@@ -138,7 +158,8 @@ inline void singleLinearLut2(const uint8_t*w,const float*scale,const int8_t*x,fl
     }
     const uint8x16_t m0C=vdupq_n_u8(0x0Cu),m30=vdupq_n_u8(0x30u),mC0=vdupq_n_u8(0xC0u);
     const int8x16_t v96=vdupq_n_s8(96);
-    for(int row=0;row<N;row+=128){
+    w+=size_t(rowStart)*K/4;
+    for(int row=rowStart;row<rowEnd;row+=128){
         alignas(64) int32_t sum[128]{};
         for(int i0=0;i0<K;i0+=512){
             for(int r0=0;r0<128;r0+=8){
@@ -171,15 +192,26 @@ inline void singleLinearLut2(const uint8_t*w,const float*scale,const int8_t*x,fl
         w+=128*K/4;
     }
 }
-inline void singleExpertLut24(const uint8_t*data,const int8_t*x,float sc,float rw,float*y){
+template<int K,int N>
+inline void singleLinearLut2(const uint8_t*w,const float*scale,const int8_t*x,float xs,float*y){
+    singleLinearLut2Slice<K,N>(w,scale,x,xs,y,0,N);
+}
+inline void singleExpertLut24Split(const uint8_t*wGu,const float*wGuSc,
+                                   const uint8_t*wDn,const float*wDnSc,
+                                   const int8_t*x,float sc,float rw,float*y){
     alignas(64) float gu[1024];
-    singleLinearLut2<2048,1024>(data,(const float*)(data+lut24GuSize),x,sc,gu);
-    for(int i=0;i<512;i++)gu[i]=gu[i]*gu[i+512]/(1+std::exp(-gu[i]));
+    singleLinearLut2<2048,1024>(wGu,wGuSc,x,sc,gu);
+    swiglu512_neon(gu);
     alignas(64) int8_t q[512];
     float hs;
     kirin_npu::quantizeVecToI8_NEON(gu,q,hs,512);
-    singleLinear<512,2048,false>(data+lut24GuSize+4096,(const float*)(data+lut24RecordSize-8192),q,hs*rw,y);
-    for(int i=0;i<2048;i++)y[i]=float((__fp16)y[i]);
+    singleLinear<512,2048,false>(wDn,wDnSc,q,hs*rw,y);
+    roundFp16_2048_neon(y);
+}
+inline void singleExpertLut24(const uint8_t*data,const int8_t*x,float sc,float rw,float*y){
+    singleExpertLut24Split(data,(const float*)(data+lut24GuSize),
+                           data+lut24GuSize+4096,(const float*)(data+lut24RecordSize-8192),
+                           x,sc,rw,y);
 }
 // Process two tokens sharing the same LUT24 expert in a single weight pass:
 // unpacks each 2-bit LUT byte ONCE via vqtbl1q_s8 and shares across x0 and x1.
@@ -235,21 +267,27 @@ inline void pairLinearLut2(const uint8_t*w,const float*scale,
         w+=128*K/4;
     }
 }
-inline void pairExpertLut24(const uint8_t*data,
-                            const int8_t*x0,float sc0,float rw0,float*y0,
-                            const int8_t*x1,float sc1,float rw1,float*y1){
+inline void pairExpertLut24Split(const uint8_t*wGu,const float*wGuSc,
+                                 const uint8_t*wDn,const float*wDnSc,
+                                 const int8_t*x0,float sc0,float rw0,float*y0,
+                                 const int8_t*x1,float sc1,float rw1,float*y1){
     alignas(64) float gu0[1024],gu1[1024];
-    pairLinearLut2<2048,1024>(data,(const float*)(data+lut24GuSize),x0,sc0,x1,sc1,gu0,gu1);
-    for(int i=0;i<512;i++){
-        gu0[i]=gu0[i]*gu0[i+512]/(1+std::exp(-gu0[i]));
-        gu1[i]=gu1[i]*gu1[i+512]/(1+std::exp(-gu1[i]));
-    }
+    pairLinearLut2<2048,1024>(wGu,wGuSc,x0,sc0,x1,sc1,gu0,gu1);
+    swiglu512_neon(gu0);
+    swiglu512_neon(gu1);
     alignas(64) int8_t q0[512],q1[512];
     float hs0,hs1;
     kirin_npu::quantizeVecToI8_NEON(gu0,q0,hs0,512);
     kirin_npu::quantizeVecToI8_NEON(gu1,q1,hs1,512);
-    pairLinear<512,2048,false>(data+lut24GuSize+4096,(const float*)(data+lut24RecordSize-8192),
-                               q0,hs0*rw0,q1,hs1*rw1,y0,y1);
-    for(int i=0;i<2048;i++){y0[i]=float((__fp16)y0[i]);y1[i]=float((__fp16)y1[i]);}
+    pairLinear<512,2048,false>(wDn,wDnSc,q0,hs0*rw0,q1,hs1*rw1,y0,y1);
+    roundFp16_2048_neon(y0);
+    roundFp16_2048_neon(y1);
+}
+inline void pairExpertLut24(const uint8_t*data,
+                            const int8_t*x0,float sc0,float rw0,float*y0,
+                            const int8_t*x1,float sc1,float rw1,float*y1){
+    pairExpertLut24Split(data,(const float*)(data+lut24GuSize),
+                         data+lut24GuSize+4096,(const float*)(data+lut24RecordSize-8192),
+                         x0,sc0,rw0,y0,x1,sc1,rw1,y1);
 }
 }

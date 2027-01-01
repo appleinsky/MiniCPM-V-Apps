@@ -310,7 +310,7 @@ struct Talker {
     };
     Block blocks[20];
     Mat head;
-    float ln[768],last[768],logits[6562];
+    float ln[768],last[768],logits[6562],invFreq[32]{};
     std::vector<__fp16> codes;
     std::unique_ptr<File> file;
     long textOff=0;
@@ -355,6 +355,7 @@ struct Talker {
         return top[0].second;
     }
     void init(const std::string&dir){
+        for(int k=0;k<32;k++)invFreq[k]=powf(10000.f,-float(k)/32.f);
         sample=bytes(dir+"/sample")>0;
         const bool useLut24=bytes(dir+"/talker-lut24")>0;
         const bool useQ4=useLut24||bytes(dir+"/talker-q4")>0;
@@ -435,7 +436,7 @@ struct Talker {
         require(count>0&&count<=4&&past+count<=4096,"Talker prefill");
         float a[4*768],b[4*768],gate[4*6144],qkv[4*2304],c[4][32],s[4][32];
         for(int r=0;r<count;r++)for(int k=0;k<32;k++){
-            float angle=(past+r)*powf(10000.f,-float(k)/32);
+            float angle=(past+r)*invFreq[k];
             c[r][k]=cosf(angle);s[r][k]=sinf(angle);
         }
         for(auto&l:blocks){
@@ -472,7 +473,7 @@ struct Talker {
         require(past<4096,"talker context");
         float a[768],b[768],gate[6144],qkv[2304],c[32],s[32];
         for(int k=0;k<32;k++){
-            float angle=past*powf(10000.f,-float(k)/32);
+            float angle=past*invFreq[k];
             c[k]=cosf(angle);s[k]=sinf(angle);
         }
         for(auto &l:blocks){
@@ -498,9 +499,11 @@ struct Talker {
         rms(x,ln,last);past++;
     }
     // Streaming token-by-token conditioning while Thinker is still decoding.
-    void feedToken(Team&team,Maleoon&gpu,int id,const float*hidden){
+    // Runs 100% on CPU (zero CPU<->GPU OpenCL launch/sync overhead).
+    void feedToken(Team&team,const Encoder&enc,int id,const float*hidden){
+        Team::BurstGuard bg(team);
         float proj[768],row[768];
-        gpu.condition(hidden,proj,1);
+        enc.conditionCpu(team,hidden,proj,1);
         text(id,row);
         float sum=0;
         for(int j=0;j<768;j++)sum+=proj[j]*proj[j];
@@ -511,6 +514,7 @@ struct Talker {
     template<class Publish>
     void finishUnit(Team&team,bool first,bool final,
                     const std::atomic<unsigned>&generation,unsigned current,Publish publish){
+        Team::BurstGuard bg(team);
         float span[2*768],x[768];
         int tail=0;
         if(final){text(248101,span+tail*768);tail++;}
@@ -541,14 +545,15 @@ struct Talker {
     // A continuing speaking unit uses 25 codes plus one stop decision.
     // First and last units can terminate early. Cancellation drops KV.
     template<class Publish>
-    void speak(Team&team, Maleoon&gpu,const int*ids,const float*hidden,int n,bool final,
+    void speak(Team&team, const Encoder&enc,const int*ids,const float*hidden,int n,bool final,
                const std::atomic<unsigned>&generation,unsigned current,Publish publish){
+        Team::BurstGuard bg(team);
         require(n>=0&&n<=20,"text span");
         if(past+n+28>4096)past=0;
         bool first=!past;
         if(first)rng.seed(42);
         float x[768],projection[20*768],span[22*768];
-        if(n)gpu.condition(hidden,projection,n);
+        if(n)enc.conditionCpu(team,hidden,projection,n);
         for(int i=0;i<n;i++){
             float *row=span+i*768;
             text(ids[i],row);

@@ -38,6 +38,7 @@ class Team {
     std::atomic<int> active{0};
     int limit=0,step=0,parallel=0;
     bool spinMode=true;
+    std::atomic<bool> burstSpin{false};
     std::atomic<int> next{0};
     std::function<void(int,int)> fn;
     void drain(){
@@ -48,15 +49,22 @@ class Team {
         }
     }
 public:
+    struct BurstGuard {
+        Team &t;
+        explicit BurstGuard(Team &team):t(team){t.burstSpin.store(true,std::memory_order_relaxed);}
+        ~BurstGuard(){t.burstSpin.store(false,std::memory_order_relaxed);}
+    };
     explicit Team(int n=6,bool spin=true,bool pin=true):spinMode(spin){
         for(int i=1;i<n;i++)workers.emplace_back([this,i,spin,pin](){
             if(pin)kirin_npu::pinThreadToKirinComputeCoreIdx(i);
             unsigned seen=0;
             for(;;){
-                if(spin){
+                const bool doSpin=spin||burstSpin.load(std::memory_order_relaxed);
+                if(doSpin){
+                    const int maxSpins=spin?512:48;
                     int spins=0;
                     while(epoch.load(std::memory_order_acquire)==seen&&!quit.load(std::memory_order_relaxed)){
-                        if(++spins>=512){
+                        if(++spins>=maxSpins||(!spin&&!burstSpin.load(std::memory_order_relaxed))){
                             std::unique_lock<std::mutex> g(lock);
                             ready.wait(g,[&]{return quit.load(std::memory_order_relaxed)||epoch.load(std::memory_order_acquire)!=seen;});
                             break;
@@ -105,10 +113,12 @@ public:
     }
     void wait(){
         drain();
-        if(spinMode){
+        const bool doSpin=spinMode||burstSpin.load(std::memory_order_relaxed);
+        if(doSpin){
+            const int maxSpins=spinMode?512:48;
             int spins=0;
             while(active.load(std::memory_order_acquire)>0){
-                if(++spins>=512){
+                if(++spins>=maxSpins){
                     std::unique_lock<std::mutex> g(lock);
                     done.wait(g,[&]{return active.load(std::memory_order_acquire)==0;});
                     break;
@@ -145,6 +155,7 @@ class CpuKV {
         for(;t<n;t++)a[t]*=inv;
     }
 public:
+    void release(){ data.clear(); data.shrink_to_fit(); }
     void attend(Team&team,int layer,int past,const float *qkv,float*y){
         auto *kv=data.data()+layer*16*1500*128;
         team.run(16,1,[&](int a,int b){

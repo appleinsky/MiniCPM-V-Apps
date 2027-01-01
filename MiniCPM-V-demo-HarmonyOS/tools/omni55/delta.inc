@@ -1,8 +1,8 @@
 // O55 single-snapshot GDN. Keep a 2 x 128 state tile in L1 through
 // a whole audio block. Match ggml's four NEON FP32 dot accumulators.
-if (!kda && K == 1 && S_v == 128 && n_tokens <= 20 && n_tokens >= 1) {
-    const float *q[20], *k[20], *v[20];
-    float decay[20], beta[20];
+if (!kda && K == 1 && S_v == 128 && n_tokens <= 40 && n_tokens >= 1) {
+    const float *q[40], *k[40], *v[40];
+    float decay[40], beta[40];
     for (int t=0;t<n_tokens;t++) {
         q[t]=(const float*)((const char*)src_q->data+iq3*nbq3+t*nbq2+iq1*nbq1);
         k[t]=(const float*)((const char*)src_k->data+ik3*nbk3+t*nbk2+ik1*nbk1);

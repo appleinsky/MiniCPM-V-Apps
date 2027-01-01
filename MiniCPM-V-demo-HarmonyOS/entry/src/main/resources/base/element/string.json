@@ -135,7 +135,8 @@
 
     { "name": "system_prompt", "value": "你是一个有用且诚实的AI助手。当用户发送图片时，请仔细观察图片内容并准确回答用户的问题。" },
 
-    { "name": "permission_microphone_reason", "value": "录制参考音频用于语音克隆" },
+    { "name": "permission_microphone_reason", "value": "录制参考音频及全双工实时语音通话" },
+    { "name": "permission_camera_reason", "value": "全双工多模态视觉感知实时采集摄像头画面" },
     { "name": "page_title_tts", "value": "语音合成" },
     { "name": "tts_title_brand", "value": "VoxCPM2" },
     { "name": "tts_subtitle", "value": "文本转语音 · 语音设计与克隆" },

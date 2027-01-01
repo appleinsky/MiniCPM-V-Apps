@@ -15,7 +15,7 @@ inline void waveprobe(FILE*f,const std::string&dir,Encoder&e,const F&emb){
     std::vector<int32_t> codes;
     for(int i=0;i<27;i++){
         size_t old=codes.size();auto t=now();
-        voice->speak(e.npu.team,e.gpu,tokens.data()+6*(i%4),emb.data(),6,false,generation,0,[&](int id){
+        voice->speak(e.npu.team,e,tokens.data()+6*(i%4),emb.data(),6,false,generation,0,[&](int id){
             codes.push_back(id);
         });
         fprintf(f,"talker=%d codes=%zu elapsed=%.3f\n",i,codes.size()-old,now()-t);

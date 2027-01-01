@@ -128,7 +128,8 @@
     { "name": "settings_language", "value": "Language" },
     { "name": "language_picker_title", "value": "Choose Language" },
 
-    { "name": "permission_microphone_reason", "value": "Record reference audio for voice cloning" },
+    { "name": "permission_microphone_reason", "value": "Record reference audio and full-duplex voice calls" },
+    { "name": "permission_camera_reason", "value": "Capture live camera frames for real-time multimodal visual perception" },
     { "name": "page_title_tts", "value": "Voice Synthesis" },
     { "name": "tts_title_brand", "value": "VoxCPM2" },
     { "name": "tts_subtitle", "value": "Text-to-Speech · Voice Design & Cloning" },

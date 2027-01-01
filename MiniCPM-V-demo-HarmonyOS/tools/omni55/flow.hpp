@@ -1,5 +1,8 @@
 #pragma once
 #include "ascend.hpp"
+#include "dit_block4x.hpp"
+#include "dit_npu.hpp"
+#include "hift_npu.hpp"
 #include "maleoon.hpp"
 #include "smmla.hpp"
 #include "ggml.h"
@@ -13,6 +16,9 @@ inline thread_local Flow *activeFlow=nullptr;
 struct Flow{
     Npu& npu;
     Maleoon* vocGpu=nullptr;
+    HiftNpu* hiftNpu=nullptr;
+    DitNpu* ditNpu=nullptr;
+    DitBlock4xNpu* dit4x=nullptr;
     unsigned gpuConvs=0;
     std::unordered_map<const void*,std::vector<__fp16>> convs;
     std::unordered_map<const void*,Linear> weights;
@@ -40,7 +46,7 @@ struct Flow{
         Binding(const Binding&)=delete;
     };
     Flow(const Flow&)=delete;
-    void reset(){compute=pack=mel=voc=ditMs=attnMs=gpuMs=cpuConvMs=snakeMs=0;count=gpuConvs=inlineCalls=0;cpuCalls=0;}
+    void reset(){compute=pack=mel=voc=ditMs=attnMs=gpuMs=cpuConvMs=snakeMs=0;count=gpuConvs=inlineCalls=0;cpuCalls=0;if(hiftNpu)hiftNpu->resetStats();if(ditNpu)ditNpu->resetStats();if(dit4x)dit4x->resetStats();}
     // For small DiT calls avoid NNRT queue contention with Thinker.
     // Like cpm_o55, pack on load, then share one dynamic quantization
     // across all output tiles. The GGUF model and Euler steps are unchanged.
@@ -90,7 +96,7 @@ struct Flow{
                 else for(int j=0;j<l.k;j++)row[j]=((__fp16*)w->data)[i*l.k+j];
                 if(l.rotate&&l.k%512==0)kirin_npu::fastWht512_NEON(row,l.k);
                 kirin_npu::quantizeVecToI8_NEON(row,q,l.scale[i],l.k);
-                if(cpuDit&&l.k*l.n<=1048576){
+                if(cpuDit&&l.k*l.n<=4194304){
                     auto dst=l.w.data()+(i/8)*8*l.k+(i%8)*8;
                     for(int j=0;j<l.k;j+=8)memcpy(dst+j*8,q+j,8);
                 }else for(int j=0;j<l.k;j+=32)
@@ -190,11 +196,11 @@ struct Flow{
             else if(h<=4)run(std::integral_constant<int,2>{});
             else if(h<=6)run(std::integral_constant<int,3>{});
             else run(std::integral_constant<int,4>{});
-            for(int r=m;r<m+h;r++)for(int i=lo;i<hi;i+=4){
-                auto p=out+r*l.n+i;
-                auto v=vcvt_f32_f16(vcvt_f16_f32(vld1q_f32(p)));
-                if(bias)v=vaddq_f32(v,vld1q_f32(bias+i));
-                vst1q_f32(p,v);
+            if(bias){
+                for(int r=m;r<m+h;r++)for(int i=lo;i<hi;i+=4){
+                    auto p=out+r*l.n+i;
+                    vst1q_f32(p,vaddq_f32(vld1q_f32(p),vld1q_f32(bias+i)));
+                }
             }
         }
         if(op.fin.fetch_add(1,std::memory_order_acq_rel)+1==nth){
@@ -225,6 +231,7 @@ struct Flow{
         double t0=ith?0.:now();
         if(!ith){++flow.cpuCalls;++flow.inlineCalls;}
         const auto *src=static_cast<const float*>(dst->src[1]->data);
+        const float *bias=(dst->src[2])?static_cast<const float*>(dst->src[2]->data):nullptr;
         auto *out=static_cast<float*>(dst->data);
         const int rows=ggml_nrows(dst);
         if(rows<=256){
@@ -265,9 +272,11 @@ struct Flow{
                 else if(h<=4)run(std::integral_constant<int,2>{});
                 else if(h<=6)run(std::integral_constant<int,3>{});
                 else run(std::integral_constant<int,4>{});
-                for(int r=m;r<m+h;r++)for(int i=lo;i<hi;i+=4){
-                    auto p=out+r*l.n+i;
-                    vst1q_f32(p,vcvt_f32_f16(vcvt_f16_f32(vld1q_f32(p))));
+                if(bias){
+                    for(int r=m;r<m+h;r++)for(int i=lo;i<hi;i+=4){
+                        auto p=out+r*l.n+i;
+                        vst1q_f32(p,vaddq_f32(vld1q_f32(p),vld1q_f32(bias+i)));
+                    }
                 }
             }
             if(op.fin.fetch_add(1,std::memory_order_acq_rel)+1==nth){
@@ -303,9 +312,11 @@ struct Flow{
             else if(h<=4)run(std::integral_constant<int,2>{});
             else if(h<=6)run(std::integral_constant<int,3>{});
             else run(std::integral_constant<int,4>{});
-            for(int r=m;r<m+h;r++)for(int i=lo;i<hi;i+=4){
-                auto p=out+r*l.n+i;
-                vst1q_f32(p,vcvt_f32_f16(vcvt_f16_f32(vld1q_f32(p))));
+            if(bias){
+                for(int r=m;r<m+h;r++)for(int i=lo;i<hi;i+=4){
+                    auto p=out+r*l.n+i;
+                    vst1q_f32(p,vaddq_f32(vld1q_f32(p),vld1q_f32(bias+i)));
+                }
             }
         }
         if(!ith)flow.ditMs+=now()-t0;
@@ -377,7 +388,7 @@ struct Flow{
             auto y=(float*)dst->data;
             const int m=ggml_nrows(dst);
             double t=now();
-            if(s.cpuDit&&l.k*l.n<=1048576){
+            if(s.cpuDit&&l.k*l.n<=4194304){
                 for(int i=0;i<m;i+=128)s.projectCpu(l,x+i*l.k,y+i*l.n,std::min(128,m-i));
             }else for(int i=0;i<m;i+=256){
                 s.npu.linear(l,x+i*l.k,y+i*l.n,std::min(m-i,256));
@@ -389,6 +400,27 @@ struct Flow{
         memset(dst->data,0,ggml_nbytes(dst));
     }
 };
+inline ggml_tensor* flow_mm_bias(ggml_context*ctx,ggml_tensor*w,ggml_tensor*x,ggml_tensor*bias){
+    const int64_t k=w->ne[0],n=w->ne[1];
+    auto base=w->view_src?w->view_src:w;
+    if(!activeFlow||base->op!=GGML_OP_NONE||!w->data||
+       (w->type!=GGML_TYPE_F32&&w->type!=GGML_TYPE_F16)||x->type!=GGML_TYPE_F32||
+       k%128||n%128||k>4096||n>4096||k*n>4194304||k*n<131072||
+       w->ne[2]!=1||w->ne[3]!=1||x->ne[0]!=k||ggml_nrows(x)<8||
+       !ggml_is_contiguous(w)||!ggml_is_contiguous(x)||
+       (bias&&(bias->type!=GGML_TYPE_F32||!ggml_is_contiguous(bias)||ggml_nelements(bias)!=n)))
+        return nullptr;
+    if(activeFlow->cpuDit&&activeFlow->inlineDit&&k*n<=4194304){
+        const auto &l=activeFlow->cached(w);
+        if(activeFlow->ditAct.size()<256u*4096u)activeFlow->ditAct.resize(256u*4096u);
+        auto &op=activeFlow->ditOps[w->data];
+        op.flow=activeFlow;op.matrix=&l;
+        ggml_tensor *args[]={w,x,bias};
+        return ggml_custom_4d(ctx,GGML_TYPE_F32,n,x->ne[1],x->ne[2],x->ne[3],args,bias?3:2,
+                              Flow::dit,GGML_N_TASKS_MAX,&op);
+    }
+    return nullptr;
+}
 inline ggml_tensor* flow_mm(ggml_context*ctx,ggml_tensor*w,ggml_tensor*x){
     const int64_t k=w->ne[0],n=w->ne[1];
     auto base=w->view_src?w->view_src:w;
@@ -397,15 +429,11 @@ inline ggml_tensor* flow_mm(ggml_context*ctx,ggml_tensor*w,ggml_tensor*x){
        k%128||n%128||k>4096||n>4096||k*n>4194304||k*n<131072||
        w->ne[2]!=1||w->ne[3]!=1||x->ne[0]!=k||ggml_nrows(x)<8||
        !ggml_is_contiguous(w)||!ggml_is_contiguous(x))return ggml_mul_mat(ctx,w,x);
-    ggml_tensor *args[]={w,x};
-    if(activeFlow->cpuDit&&activeFlow->inlineDit&&k*n<=1048576){
-        const auto &l=activeFlow->cached(w);
-        if(activeFlow->ditAct.size()<256u*4096u)activeFlow->ditAct.resize(256u*4096u);
-        auto &op=activeFlow->ditOps[w->data];
-        op.flow=activeFlow;op.matrix=&l;
-        return ggml_custom_4d(ctx,GGML_TYPE_F32,n,x->ne[1],x->ne[2],x->ne[3],args,2,
-                              Flow::dit,GGML_N_TASKS_MAX,&op);
+    if(activeFlow->ditNpu&&activeFlow->ditNpu->ready){
+        if(auto*npuLin=activeFlow->ditNpu->makeLinear(ctx,w,x))return npuLin;
     }
+    if(auto *fused=flow_mm_bias(ctx,w,x,nullptr))return fused;
+    ggml_tensor *args[]={w,x};
     return ggml_custom_4d(ctx,GGML_TYPE_F32,n,x->ne[1],x->ne[2],x->ne[3],args,2,Flow::run,GGML_N_TASKS_MAX,activeFlow);
 }
 inline ggml_tensor* flow_causal_conv(ggml_context*ctx,ggml_tensor*w,ggml_tensor*bias,
@@ -421,6 +449,9 @@ inline ggml_tensor* flow_causal_conv(ggml_context*ctx,ggml_tensor*w,ggml_tensor*
     if(K<2||K>7||Cin!=x->ne[0]||cache_in->ne[0]!=Cin||cache_in->ne[1]!=K-1||cache_in->ne[2]!=B||
        k%128||n%128||k>4096||n>4096||k*n>1048576||dt*B<8||dt*B>256)
         return nullptr;
+    if(activeFlow->ditNpu&&activeFlow->ditNpu->ready){
+        if(auto*npuConv=activeFlow->ditNpu->makeCausalConv(ctx,w,bias,cache_in,x))return npuConv;
+    }
     const auto &l=activeFlow->cachedConv(w);
     if(activeFlow->ditAct.size()<256u*4096u)activeFlow->ditAct.resize(256u*4096u);
     auto &op=activeFlow->convOps[w->data];
@@ -431,5 +462,19 @@ inline ggml_tensor* flow_causal_conv(ggml_context*ctx,ggml_tensor*w,ggml_tensor*
 }
 inline void flow_time(double mel,double voc){
     if(activeFlow){activeFlow->mel+=mel;activeFlow->voc+=voc;}
+}
+inline ggml_tensor* flow_dit_mlp(
+    ggml_context*ctx,ggml_tensor*x,ggml_tensor*w1,ggml_tensor*b1,ggml_tensor*w2,ggml_tensor*b2){
+    if(!activeFlow||!activeFlow->ditNpu||!activeFlow->ditNpu->ready)return nullptr;
+    return activeFlow->ditNpu->makeMlp(ctx,x,w1,b1,w2,b2);
+}
+template<typename LookupFn>
+inline ggml_tensor* flow_hift_resblock(
+    ggml_context*ctx,ggml_tensor*x,LookupFn&&getTensor,const std::string&prefix,
+    const std::array<int64_t,3>&histFirst,const std::array<int64_t,3>&histSecond,
+    const std::array<int64_t,4>&start,const std::array<int64_t,3>&middle){
+    if(!activeFlow||!activeFlow->hiftNpu||!activeFlow->hiftNpu->ready)return nullptr;
+    return activeFlow->hiftNpu->makeResBlockImpl(
+        ctx,x,std::forward<LookupFn>(getTensor),prefix,histFirst,histSecond,start,middle);
 }
 }
